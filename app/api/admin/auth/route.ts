@@ -288,6 +288,17 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: false, error: 'Unsupported action.' }, { status: 400 });
   } catch (err: any) {
+    if (err?.code === 'P2021' || String(err?.message || '').includes('does not exist in the current database')) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'MIGRATION_REQUIRED',
+          error:
+            'Business Admin database tables are not yet initialized. Run `npx prisma db push` or `npx prisma migrate deploy` to apply prisma/migrations/20261126_multi_portal_isolation/migration.sql.',
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: err?.message || 'Business admin auth operation failed.' },
       { status: 500 }
