@@ -81,7 +81,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const minCertFee = Number(process.env.MPESA_DOWNLOAD_FEE_KES || 20);
+    const { getPublicKraCertificatePriceKes } = await import('@/lib/kra-pricing');
+    const minCertFee = await getPublicKraCertificatePriceKes();
     const underpaid = ResultCode === 0 && amount > 0 && amount < minCertFee;
 
     if (underpaid) {

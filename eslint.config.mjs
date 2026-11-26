@@ -13,7 +13,10 @@ const eslintConfig = [
     ignores: [
       '.next-verify/**',
       '.next/**',
+      '**/.next/**',
       'node_modules/**',
+      '**/node_modules/**',
+      '**/src/generated/**',
       'scripts/legacy/**',
       // Agent/AI tooling state — not application code
       '.agent/**',
