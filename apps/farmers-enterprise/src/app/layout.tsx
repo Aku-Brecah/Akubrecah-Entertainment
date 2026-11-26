@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import './globals.css';
 import { getEnterpriseClientBranding } from '../lib/client-branding';
 
 const brand = getEnterpriseClientBranding();
@@ -17,7 +18,23 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif', background: '#F8FAFC', color: '#0F172A' }}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body
+        className="min-h-screen bg-slate-50 text-slate-900 antialiased"
+        style={
+          {
+            '--brand-primary': brand.primaryColor,
+            '--brand-accent': brand.accentColor,
+          } as React.CSSProperties
+        }
+      >
         {children}
       </body>
     </html>

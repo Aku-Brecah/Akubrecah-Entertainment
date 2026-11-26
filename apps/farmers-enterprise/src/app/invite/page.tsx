@@ -1,10 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { ShieldCheck, KeyRound, CheckCircle2 } from 'lucide-react';
 
 export default function EnterpriseInvitePage() {
-  const [inviteToken, setInviteToken] = useState('');
+  const [inviteToken, setInviteToken] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('token') ?? '' : ''
+  );
   const [otpCode, setOtpCode] = useState('');
+  const [password, setPassword] = useState('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -22,6 +26,7 @@ export default function EnterpriseInvitePage() {
           action: 'accept_invite',
           inviteToken: inviteToken.trim(),
           otpCode: otpCode.trim(),
+          password,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -29,8 +34,8 @@ export default function EnterpriseInvitePage() {
         setError(json.error || 'Invitation verification failed.');
         return;
       }
-      setStatusMessage('Invitation verified! Redirecting to your private portal...');
-      window.location.href = '/';
+      setStatusMessage('Invitation verified and password set! Redirecting to your private portal...');
+      window.location.href = json.redirectTo || '/';
     } catch {
       setError('Unable to reach invitation verification service.');
     } finally {
@@ -39,49 +44,76 @@ export default function EnterpriseInvitePage() {
   }
 
   return (
-    <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: '#0F172A' }}>
-      <div style={{ width: '100%', maxWidth: 460, background: '#FFFFFF', borderRadius: 14, padding: 32, border: '1px solid #E2E8F0' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#14532D', marginBottom: 6 }}>
+    <main className="min-h-screen flex items-center justify-center p-4 bg-slate-950">
+      <div className="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-sm p-7 sm:p-8">
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md mb-4">
+          <ShieldCheck className="w-3.5 h-3.5" />
           EXPIRING INVITATION &amp; OTP VERIFICATION
         </div>
-        <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, color: '#0F172A' }}>
+
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
           Activate Your Private Access
         </h1>
-        <p style={{ margin: '0 0 20px', fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
-          Enter the expiring invitation token sent by your organization administrator together with your 6-digit SMS/Email OTP verification code. Farmers only ever see their own personal profile, consent actions, and invoice notifications.
+        <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+          Enter your expiring invitation token, 6-digit OTP verification code, and choose a strong password (minimum 10 characters). Farmers only ever see their own profile, KDPA consent actions, and invoice notifications.
         </p>
 
-        <form onSubmit={handleAcceptInvite} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form onSubmit={handleAcceptInvite} className="space-y-4 mt-5">
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Invitation Token</label>
+            <label htmlFor="inviteToken" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Invitation Token
+            </label>
             <input
+              id="inviteToken"
               required
               value={inviteToken}
               onChange={(e) => setInviteToken(e.target.value)}
               placeholder="finv_..."
-              style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 13, fontFamily: 'monospace', boxSizing: 'border-box' }}
+              className="w-full h-11 px-3 rounded-lg border border-slate-300 text-xs font-mono-tabular text-slate-900 focus:outline-none focus:border-emerald-800"
             />
           </div>
+
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>6-Digit OTP Verification Code</label>
+            <label htmlFor="otpCode" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              6-Digit OTP Verification Code
+            </label>
             <input
+              id="otpCode"
               required
               maxLength={6}
-              pattern="\d{6}"
+              inputMode="numeric"
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value)}
+              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
               placeholder="123456"
-              style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 14, fontFamily: 'monospace', letterSpacing: 4, boxSizing: 'border-box' }}
+              className="w-full h-11 px-3 rounded-lg border border-slate-300 text-base font-mono-tabular tracking-[0.35em] text-slate-900 focus:outline-none focus:border-emerald-800"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="newPassword" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Set Your Password (min. 10 characters)
+            </label>
+            <input
+              id="newPassword"
+              type="password"
+              required
+              minLength={10}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 10 characters"
+              className="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-emerald-800"
             />
           </div>
 
           {error && (
-            <div style={{ padding: 10, borderRadius: 8, background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', fontSize: 12 }}>
+            <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs font-medium">
               {error}
             </div>
           )}
+
           {statusMessage && (
-            <div style={{ padding: 10, borderRadius: 8, background: '#DCFCE7', border: '1px solid #86EFAC', color: '#14532D', fontSize: 12 }}>
+            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               {statusMessage}
             </div>
           )}
@@ -89,20 +121,19 @@ export default function EnterpriseInvitePage() {
           <button
             type="submit"
             disabled={submitting}
-            style={{
-              height: 42,
-              borderRadius: 8,
-              border: 'none',
-              background: '#14532D',
-              color: '#FFFFFF',
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: submitting ? 'wait' : 'pointer',
-            }}
+            className="w-full h-11 rounded-lg bg-[#14532D] hover:bg-emerald-900 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
           >
-            {submitting ? 'Verifying Invitation...' : 'Verify Invitation & OTP'}
+            <KeyRound className="w-4 h-4" />
+            {submitting ? 'Activating Account...' : 'Verify Invitation & Activate'}
           </button>
         </form>
+
+        <div className="mt-6 pt-4 border-t border-slate-200 text-xs text-slate-500 flex justify-between">
+          <a href="/login" className="text-emerald-800 font-semibold hover:underline">
+            Back to Sign In
+          </a>
+          <span>KDPA 2019 Compliant</span>
+        </div>
       </div>
     </main>
   );

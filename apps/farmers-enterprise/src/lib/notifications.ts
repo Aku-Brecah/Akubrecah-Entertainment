@@ -36,6 +36,16 @@ export function composeFarmerInvoiceNotificationText(
   ].join('\n');
 }
 
+export function maskNotificationRecipient(recipient: string): string {
+  const clean = String(recipient || '').trim();
+  if (clean.includes('@')) {
+    const [local, domain] = clean.split('@');
+    return `${(local || '').slice(0, 2)}***@${domain || '***'}`;
+  }
+  if (clean.length <= 4) return '****';
+  return `${clean.slice(0, 4)}****${clean.slice(-3)}`;
+}
+
 export function createEnterpriseSmtpTransport() {
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT) || 587;
@@ -76,12 +86,122 @@ export async function verifyEnterpriseSmtpHealth(): Promise<{
   try {
     await transport.verify();
     return { configured: true, healthy: true, senderName: brand.emailSenderName };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       configured: true,
       healthy: false,
       senderName: brand.emailSenderName,
-      error: err?.message || 'Enterprise SMTP TLS verification failed.',
+      error: err instanceof Error ? err.message : 'Enterprise SMTP TLS verification failed.',
     };
+  }
+}
+
+export async function sendEnterpriseNotificationChannel(params: {
+  channel: 'EMAIL' | 'SMS' | 'WHATSAPP';
+  recipient: string;
+  subject?: string;
+  message: string;
+}): Promise<{
+  sent: boolean;
+  providerMessageId?: string;
+  error?: string;
+}> {
+  const brand = getEnterpriseClientBranding();
+
+  if (params.channel === 'EMAIL') {
+    const transport = createEnterpriseSmtpTransport();
+    if (!transport) {
+      return { sent: false, error: 'Enterprise SMTP is not configured.' };
+    }
+    try {
+      const info = await transport.sendMail({
+        from: brand.emailSenderName,
+        to: params.recipient,
+        replyTo: process.env.SMTP_REPLY_TO || brand.supportEmail,
+        subject: params.subject || `${brand.organizationName} — Farmer Notification`,
+        text: params.message,
+      });
+      return { sent: true, providerMessageId: info.messageId };
+    } catch (err) {
+      return { sent: false, error: err instanceof Error ? err.message : 'SMTP send failed.' };
+    }
+  }
+
+  if (params.channel === 'SMS') {
+    const atApiKey = process.env.AFRICASTALKING_API_KEY?.trim();
+    const atUsername = process.env.AFRICASTALKING_USERNAME?.trim();
+    const webhookUrl = process.env.SMS_WEBHOOK_URL?.trim();
+
+    if (atApiKey && atUsername) {
+      try {
+        const form = new URLSearchParams({
+          username: atUsername,
+          to: params.recipient.startsWith('+') ? params.recipient : `+${params.recipient}`,
+          message: params.message,
+          ...(process.env.AFRICASTALKING_SENDER_ID
+            ? { from: process.env.AFRICASTALKING_SENDER_ID.trim() }
+            : {}),
+        });
+        const res = await fetch('https://api.africastalking.com/version1/messaging', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
+            apiKey: atApiKey,
+          },
+          body: form.toString(),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) return { sent: false, error: `Africa's Talking HTTP ${res.status}` };
+        return { sent: true, providerMessageId: `AT-${Date.now()}` };
+      } catch (err) {
+        return { sent: false, error: err instanceof Error ? err.message : 'SMS dispatch failed.' };
+      }
+    }
+
+    if (webhookUrl) {
+      try {
+        const res = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(process.env.SMS_WEBHOOK_SECRET
+              ? { 'x-webhook-secret': process.env.SMS_WEBHOOK_SECRET }
+              : {}),
+          },
+          body: JSON.stringify({ to: params.recipient, message: params.message }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) return { sent: false, error: `SMS webhook HTTP ${res.status}` };
+        return { sent: true, providerMessageId: `SMSWH-${Date.now()}` };
+      } catch (err) {
+        return { sent: false, error: err instanceof Error ? err.message : 'SMS webhook failed.' };
+      }
+    }
+
+    return { sent: false, error: 'No SMS provider configured (AFRICASTALKING_* or SMS_WEBHOOK_URL).' };
+  }
+
+  // WHATSAPP via Evolution API
+  const waUrl = process.env.WHATSAPP_API_URL?.trim();
+  const waKey = process.env.WHATSAPP_API_KEY?.trim();
+  const waInstance = process.env.WHATSAPP_INSTANCE_NAME?.trim();
+  if (!waUrl || !waKey || !waInstance) {
+    return { sent: false, error: 'Enterprise WhatsApp API is not configured.' };
+  }
+  try {
+    const res = await fetch(
+      `${waUrl.replace(/\/+$/, '')}/message/sendText/${encodeURIComponent(waInstance)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: waKey },
+        body: JSON.stringify({ number: params.recipient, text: params.message }),
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+    if (!res.ok) return { sent: false, error: `WhatsApp API HTTP ${res.status}` };
+    return { sent: true, providerMessageId: `WA-${Date.now()}` };
+  } catch (err) {
+    return { sent: false, error: err instanceof Error ? err.message : 'WhatsApp send failed.' };
   }
 }

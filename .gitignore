@@ -15,6 +15,7 @@
 **/.next/
 /out/
 **/src/generated/
+**/.private-storage/
 
 # local env files (root and sub-apps)
 .env

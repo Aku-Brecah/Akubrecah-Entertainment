@@ -59,17 +59,42 @@ export const FARMERS_ADMIN_COOKIE = 'akubrecah_farmers_admin_session';
 // -----------------------------------------------------------------------------
 
 function getEnterpriseKeyBuffer(): Buffer {
-  const raw =
-    process.env.FARMERS_ENCRYPTION_KEY ||
-    'dev-only-farmers-enterprise-key-override-in-production-64chars';
+  const raw = process.env.FARMERS_ENCRYPTION_KEY?.trim();
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('FARMERS_ENCRYPTION_KEY is mandatory in production.');
+    }
+    return crypto
+      .createHash('sha256')
+      .update('dev-only-farmers-enterprise-key-override-in-production-64chars')
+      .digest();
+  }
   return crypto.createHash('sha256').update(raw).digest();
 }
 
 function getEnterpriseSessionSecret(): Buffer {
-  const raw =
-    process.env.FARMERS_JWT_SECRET ||
-    'dev-only-farmers-session-secret-override-in-production-64chars';
+  const raw = process.env.FARMERS_JWT_SECRET?.trim();
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('FARMERS_JWT_SECRET is mandatory in production.');
+    }
+    return crypto
+      .createHash('sha256')
+      .update('dev-only-farmers-session-secret-override-in-production-64chars')
+      .digest();
+  }
   return crypto.createHash('sha256').update(raw).digest();
+}
+
+function getStorageSigningSecret(): string {
+  const raw = process.env.FARMERS_STORAGE_SIGNING_SECRET?.trim();
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('FARMERS_STORAGE_SIGNING_SECRET is mandatory in production.');
+    }
+    return 'dev-farmers-storage-signing-secret';
+  }
+  return raw;
 }
 
 export function hashEnterprisePassword(plain: string): string {
@@ -329,8 +354,7 @@ export function createSignedDocumentUrl(params: {
 }): { signedUrl: string; expiresAtEpoch: number } {
   const ttl = params.ttlSeconds ?? 300; // 5 minutes default
   const expiresAtEpoch = Math.floor(Date.now() / 1000) + ttl;
-  const signingSecret =
-    process.env.FARMERS_STORAGE_SIGNING_SECRET || 'dev-farmers-storage-signing-secret';
+  const signingSecret = getStorageSigningSecret();
   const sig = crypto
     .createHmac('sha256', signingSecret)
     .update(`${params.documentId}:${params.storageKey}:${expiresAtEpoch}`)
@@ -350,8 +374,7 @@ export function verifySignedDocumentSignature(params: {
 }): boolean {
   const now = params.nowEpochSec ?? Math.floor(Date.now() / 1000);
   if (params.exp <= now) return false;
-  const signingSecret =
-    process.env.FARMERS_STORAGE_SIGNING_SECRET || 'dev-farmers-storage-signing-secret';
+  const signingSecret = getStorageSigningSecret();
   const expected = crypto
     .createHmac('sha256', signingSecret)
     .update(`${params.documentId}:${params.storageKey}:${params.exp}`)

@@ -1,10 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { ShieldCheck, Lock, KeyRound, ArrowRight } from 'lucide-react';
 
 export default function EnterpriseLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const [requiresTotp, setRequiresTotp] = useState(false);
   const [surface, setSurface] = useState<'FARMERS_PORTAL' | 'FARMERS_ADMIN'>('FARMERS_PORTAL');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -17,14 +20,25 @@ export default function EnterpriseLoginPage() {
       const res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'login', email, password, surface }),
+        body: JSON.stringify({
+          action: 'login',
+          email,
+          password,
+          surface,
+          ...(requiresTotp && totpCode ? { totpCode } : {}),
+        }),
       });
       const json = await res.json().catch(() => ({}));
+      if (json.requiresTotp && !json.success) {
+        setRequiresTotp(true);
+        setError(json.error || 'Enter your 6-digit authenticator TOTP code.');
+        return;
+      }
       if (!res.ok || !json.success) {
         setError(json.error || 'Authentication failed. Check your invited enterprise credentials.');
         return;
       }
-      window.location.href = surface === 'FARMERS_ADMIN' ? '/admin' : '/';
+      window.location.href = json.redirectTo || (surface === 'FARMERS_ADMIN' ? '/admin' : '/');
     } catch {
       setError('Unable to reach enterprise authentication service.');
     } finally {
@@ -33,81 +47,103 @@ export default function EnterpriseLoginPage() {
   }
 
   return (
-    <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: '#0F172A' }}>
-      <div style={{ width: '100%', maxWidth: 440, background: '#FFFFFF', borderRadius: 14, padding: 32, border: '1px solid #E2E8F0' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: '#14532D', marginBottom: 6 }}>
+    <main className="min-h-screen flex items-center justify-center p-4 bg-slate-950">
+      <div className="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-sm p-7 sm:p-8">
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md mb-4">
+          <ShieldCheck className="w-3.5 h-3.5" />
           PRIVATE ENTERPRISE ACCESS · INVITE-ONLY
         </div>
-        <h1 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, color: '#0F172A' }}>
+
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
           Enterprise Farmer &amp; eTIMS Sign In
         </h1>
-        <p style={{ margin: '0 0 20px', fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+        <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
           Public self-registration is permanently disabled. Only authorized client personnel, invited farmers, and Akubrecah project administrators may sign in.
         </p>
 
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        <div className="grid grid-cols-2 gap-2 mt-5 mb-5">
           <button
             type="button"
             onClick={() => setSurface('FARMERS_PORTAL')}
-            style={{
-              flex: 1,
-              height: 36,
-              borderRadius: 8,
-              border: surface === 'FARMERS_PORTAL' ? '2px solid #14532D' : '1px solid #CBD5E1',
-              background: surface === 'FARMERS_PORTAL' ? '#DCFCE7' : '#FFFFFF',
-              color: '#0F172A',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
+            className={`h-10 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              surface === 'FARMERS_PORTAL'
+                ? 'border-emerald-800 bg-emerald-50 text-emerald-950'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
           >
             Client Portal
           </button>
           <button
             type="button"
             onClick={() => setSurface('FARMERS_ADMIN')}
-            style={{
-              flex: 1,
-              height: 36,
-              borderRadius: 8,
-              border: surface === 'FARMERS_ADMIN' ? '2px solid #BA1A1A' : '1px solid #CBD5E1',
-              background: surface === 'FARMERS_ADMIN' ? '#FEE2E2' : '#FFFFFF',
-              color: '#0F172A',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
+            className={`h-10 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              surface === 'FARMERS_ADMIN'
+                ? 'border-[#BA1A1A] bg-red-50 text-red-950'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
           >
             Enterprise Admin
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Work Email</label>
+            <label htmlFor="email" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Work Email
+            </label>
             <input
+              id="email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="officer@clientdomain.co.ke"
-              style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 13, boxSizing: 'border-box' }}
-            />
-          </div>
-          <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 13, boxSizing: 'border-box' }}
+              className="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-emerald-800"
             />
           </div>
 
+          <div>
+            <label htmlFor="password" className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••••••"
+              className="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-emerald-800"
+            />
+          </div>
+
+          {requiresTotp && (
+            <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200">
+              <label htmlFor="totp" className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 mb-1.5">
+                <KeyRound className="w-3.5 h-3.5" />
+                Authenticator 6-Digit TOTP Code
+              </label>
+              <input
+                id="totp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="123456"
+                className="w-full h-11 px-3 rounded-lg border border-amber-300 bg-white text-base font-mono-tabular tracking-[0.35em] text-slate-900 focus:outline-none focus:border-amber-700"
+              />
+            </div>
+          )}
+
           {error && (
-            <div style={{ padding: 10, borderRadius: 8, background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', fontSize: 12 }}>
+            <div
+              role="alert"
+              className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs font-medium"
+            >
               {error}
             </div>
           )}
@@ -115,24 +151,21 @@ export default function EnterpriseLoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            style={{
-              height: 42,
-              borderRadius: 8,
-              border: 'none',
-              background: surface === 'FARMERS_ADMIN' ? '#BA1A1A' : '#14532D',
-              color: '#FFFFFF',
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: submitting ? 'wait' : 'pointer',
-            }}
+            className={`w-full h-11 rounded-lg text-sm font-semibold text-white flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 ${
+              surface === 'FARMERS_ADMIN'
+                ? 'bg-[#BA1A1A] hover:bg-[#9C1414]'
+                : 'bg-[#14532D] hover:bg-emerald-900'
+            }`}
           >
-            {submitting ? 'Verifying Credentials...' : 'Sign In'}
+            <Lock className="w-4 h-4" />
+            {submitting ? 'Verifying Credentials...' : requiresTotp ? 'Verify TOTP & Sign In' : 'Sign In'}
+            <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid #E2E8F0', fontSize: 12, color: '#64748B', display: 'flex', justifyContent: 'space-between' }}>
-          <a href="/invite" style={{ color: '#14532D', fontWeight: 600, textDecoration: 'none' }}>
-            Have an invitation link + OTP?
+        <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+          <a href="/invite" className="text-emerald-800 font-semibold hover:underline">
+            Activate invitation + OTP
           </a>
           <span>Operated by Akubrecah</span>
         </div>
