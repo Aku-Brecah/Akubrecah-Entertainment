@@ -181,12 +181,68 @@ services:
     networks:
       - akubrecah_net
 
+  # Dedicated Isolated Product C: Private 10,000-Farmer Onboarding & eTIMS Reverse Invoicing Platform
+  # Domains: farmers.akubrecah.com & farmers-admin.akubrecah.com
+  farmers-enterprise:
+    build:
+      context: ../apps/farmers-enterprise
+      dockerfile: Dockerfile
+    container_name: akubrecah_farmers_enterprise
+    restart: unless-stopped
+    env_file:
+      - path: ../apps/farmers-enterprise/.env
+        required: false
+    ports:
+      - "127.0.0.1:${FARMERS_PORT:-3010}:3010"
+    expose:
+      - "3010"
+    environment:
+      - NODE_ENV=production
+      - PORT=3010
+      - FARMERS_DATABASE_URL=${FARMERS_DATABASE_URL:-postgresql://farmers_admin:${FARMERS_DB_PASSWORD:-change_me}@farmers_postgres:5432/farmers_enterprise?sslmode=disable}
+      - FARMERS_DIRECT_URL=${FARMERS_DIRECT_URL:-postgresql://farmers_admin:${FARMERS_DB_PASSWORD:-change_me}@farmers_postgres:5432/farmers_enterprise?sslmode=disable}
+      - FARMERS_REDIS_URL=redis://redis:6379/2
+      - FARMERS_ENCRYPTION_KEY=${FARMERS_ENCRYPTION_KEY:-}
+      - FARMERS_JWT_SECRET=${FARMERS_JWT_SECRET:-}
+      - FARMERS_STORAGE_SIGNING_SECRET=${FARMERS_STORAGE_SIGNING_SECRET:-}
+      - ETIMS_ENVIRONMENT=${ETIMS_ENVIRONMENT:-sandbox}
+      - ETIMS_CHANNEL=${ETIMS_CHANNEL:-OSCU}
+      - ETIMS_BUYER_KYC_APPROVED=${ETIMS_BUYER_KYC_APPROVED:-false}
+      - ETIMS_TIS_APPROVED=${ETIMS_TIS_APPROVED:-false}
+    depends_on:
+      farmers_postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - akubrecah_net
+
+  # Dedicated Isolated PostgreSQL Instance for Product C (Zero shared tables with Core/Public KRA DB)
+  farmers_postgres:
+    image: postgres:16-alpine
+    container_name: farmers_enterprise_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: farmers_admin
+      POSTGRES_PASSWORD: ${FARMERS_DB_PASSWORD:-change_me_in_prod}
+      POSTGRES_DB: farmers_enterprise
+    volumes:
+      - farmers_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U farmers_admin -d farmers_enterprise"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - akubrecah_net
+
 volumes:
   caddy_data:
   caddy_config:
   redis_data:
   evolution_instances:
   evolution_postgres_data:
+  farmers_postgres_data:
 
 networks:
   akubrecah_net:

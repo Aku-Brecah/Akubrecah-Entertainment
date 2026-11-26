@@ -74,9 +74,40 @@ export async function POST(req: NextRequest) {
     const { verifyCertificateDownloadEligibility } = await import('@/lib/mpesa-redemption');
     const { isAdminUser } = await import('@/lib/subscription');
     const { verifyAdminCaller } = await import('@/lib/admin-auth');
-    const adminCaller = await verifyAdminCaller(req);
-    const isAdmin = Boolean(adminCaller) || (userId ? await isAdminUser(userId) : false);
+    const { verifyKraAdminCaller, consumeKraAdminDownloadToken } = await import('@/lib/kra-admin-auth');
+
     const requestedPin = (clientResolvedPin || (pin || '')).toUpperCase().trim();
+    const kraAdminCaller = await verifyKraAdminCaller(req);
+    const adminDownloadToken =
+      req.headers.get('x-kra-admin-download-token') ||
+      (body.adminDownloadToken ? String(body.adminDownloadToken) : null);
+
+    // If caller is on kra-admin.akubrecah.com or supplies a KRA Admin step-up token, enforce single-use token verification
+    let isKraStepUpAuthorized = false;
+    if (kraAdminCaller || adminDownloadToken) {
+      const tokenCheck = await consumeKraAdminDownloadToken({
+        rawToken: adminDownloadToken,
+        targetPin: requestedPin,
+      });
+      if (!tokenCheck.valid) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              tokenCheck.reason ||
+              'Additional KRA Administrator step-up verification (TOTP or rotating download code) is required for KES 0 certificate downloads.',
+          },
+          { status: 403 }
+        );
+      }
+      isKraStepUpAuthorized = true;
+    }
+
+    const adminCaller = await verifyAdminCaller(req);
+    const isAdmin =
+      isKraStepUpAuthorized ||
+      Boolean(adminCaller) ||
+      (userId ? await isAdminUser(userId) : false);
 
     let eligibility: any = null;
     if (!isServiceAuthorized) {

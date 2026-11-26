@@ -163,6 +163,81 @@ const servicePractices = [
   },
 ];
 
+const businessServiceDivisions = [
+  {
+    code: "DIV-01",
+    title: "Computer & Printer Services",
+    summary:
+      "Workstation diagnostics, hardware repairs, preventive maintenance, network printer configuration, toner/roller servicing, and office LAN setup.",
+    deliverables: [
+      "Desktop, laptop & server hardware troubleshooting and component upgrades",
+      "LaserJet, InkTank & thermal receipt printer calibration, repair, and network sharing",
+      "Preventive office IT maintenance contracts and on-site technical dispatch",
+    ],
+    ctaHref: "/contact?service=computer-printer",
+  },
+  {
+    code: "DIV-02",
+    title: "Software Development",
+    summary:
+      "Custom web platforms, mobile apps, enterprise ERP/CRM portals, M-Pesa payment integrations, and automated workflow systems.",
+    deliverables: [
+      "Full-stack Next.js, TypeScript, Node.js, and PostgreSQL web applications",
+      "Safaricom Daraja STK Push, C2B/B2C payment ledgers, and API integrations",
+      "Android & iOS mobile applications with offline-first field synchronization",
+    ],
+    ctaHref: "/contact?service=software-development",
+  },
+  {
+    code: "DIV-03",
+    title: "Software Installation & Hardening",
+    summary:
+      "Professional installation, configuration, and licensing setup for operating systems, productivity suites, accounting tools, and endpoint security.",
+    deliverables: [
+      "Windows, Linux & macOS workstation deployment and driver configuration",
+      "Office suites, accounting/POS systems, and specialized creative/CAD software setup",
+      "Antivirus hardening, data backup automation, and system recovery",
+    ],
+    ctaHref: "/contact?service=software-installation",
+  },
+  {
+    code: "DIV-04",
+    title: "Branding & Graphic Design",
+    summary:
+      "Corporate identity systems, logo design, brand books, promotional artwork, packaging, and digital marketing collateral.",
+    deliverables: [
+      "Corporate logos, typography systems, and complete brand guideline manuals",
+      "Company profiles, pitch decks, brochures, flyers, and social media kits",
+      "Signage, banners, vehicle branding, and event display graphics",
+    ],
+    ctaHref: "/contact?service=branding-design",
+  },
+  {
+    code: "DIV-05",
+    title: "Commercial Printing Services",
+    summary:
+      "High-resolution digital and offset printing, bulk document reproduction, binding, lamination, and branded corporate stationery.",
+    deliverables: [
+      "Business cards, letterheads, invoice/receipt books, and branded envelopes",
+      "Bulk report printing, spiral/thermal binding, and high-durability lamination",
+      "Promotional banners, posters, certificates, and custom merchandise print runs",
+    ],
+    ctaHref: "/contact?service=printing-services",
+  },
+  {
+    code: "DIV-06",
+    title: "eCitizen & Digital Assistance Services",
+    summary:
+      "Guided customer assistance for Kenyan digital government and statutory online applications, compliance filings, and document preparation.",
+    deliverables: [
+      "eCitizen account assistance, business name/company registration support, and civil applications",
+      "NTSA TIMS, NSSF, SHA/NHIF, and statutory portal onboarding assistance",
+      "Dedicated customer support via walk-in desk, phone, and WhatsApp Business",
+    ],
+    ctaHref: "/contact?service=ecitizen-assistance",
+  },
+];
+
 const engineeringHighlights = [
   {
     step: "01",
@@ -348,6 +423,86 @@ export default function ServicesPage() {
           </section>
         ))}
       </div>
+
+      {/* ============================= COMPLETE BUSINESS & IT SERVICE DIVISIONS ============================= */}
+      <section id="business-divisions" className="py-12 border-t border-outline-variant bg-surface">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-outline-variant pb-5">
+            <div className="space-y-1.5 max-w-3xl">
+              <span className="text-xs font-mono font-semibold text-primary uppercase tracking-wider">
+                Akubrecah Business &amp; Technology Catalogue
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold text-on-surface">
+                Complete Business, IT, Design, Printing &amp; eCitizen Services
+              </h2>
+              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                Alongside custom software engineering, Akubrecah operates full-service business technology desks covering computer and printer servicing, software installation, corporate branding, commercial printing, and assisted eCitizen services.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <a
+                href="https://wa.me/254791497858?text=Hello%20Akubrecah%2C%20I%20would%20like%20to%20inquire%20about%20your%20business%20services"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
+              >
+                <span>WhatsApp Customer Desk</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container transition-colors"
+              >
+                <span>Request Service Quotation</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {businessServiceDivisions.map((div) => (
+              <div
+                key={div.code}
+                className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 flex flex-col justify-between space-y-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-primary/10 text-primary">
+                      {div.code}
+                    </span>
+                    <span className="text-[11px] font-mono text-on-surface-variant">
+                      Akubrecah Service Desk
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold text-on-surface tracking-tight">
+                    {div.title}
+                  </h3>
+                  <p className="text-xs text-on-surface-variant leading-relaxed">
+                    {div.summary}
+                  </p>
+                  <ul className="space-y-2 pt-2 border-t border-outline-variant/60 text-xs text-on-surface-variant">
+                    {div.deliverables.map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="pt-3 border-t border-outline-variant/60 flex items-center justify-between gap-2">
+                  <Link
+                    href={div.ctaHref}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                  >
+                    <span>Book Service / Request Quote</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ============================= QUALITY ASSURANCE STANDARDS ============================= */}
       <section className="py-12 border-t border-outline-variant bg-surface-container-lowest">

@@ -49,7 +49,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Server-authoritative pricing: never trust client-submitted amounts.
-    const certFee = Number(process.env.MPESA_DOWNLOAD_FEE_KES || 20);
+    // Reads admin-configured public KRA service price (default KES 20).
+    const { getPublicKraCertificatePriceKes } = await import('@/lib/kra-pricing');
+    const certFee = await getPublicKraCertificatePriceKes();
     const cyberFee = Number(process.env.MPESA_SUBSCRIPTION_AMOUNT_KES || 500);
     const effectiveAmount = type === 'cyber' ? cyberFee : certFee;
 
