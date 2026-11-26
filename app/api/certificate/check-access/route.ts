@@ -2,32 +2,43 @@ import { log } from '@/lib/monitoring/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { isAdminUser } from '@/lib/subscription';
+import { safeCompare } from '@/lib/admin-auth';
+import { getPublicKraCertificatePriceKes } from '@/lib/kra-pricing';
 
 export const maxDuration = 10;
 
-// Official KRA Certificate download fee is strictly KES 20 ("20 bob")
-const DOWNLOAD_FEE_KES = 20;
-
 export async function GET(req: NextRequest) {
   try {
-    let isAdmin = false;
+    let isAdminAccount = false;
     let userId: string | null = null;
     try {
       const session = await auth();
       if (session?.userId) {
         userId = session.userId;
-        isAdmin = await isAdminUser(session.userId);
+        isAdminAccount = await isAdminUser(session.userId);
       }
     } catch {
       // Guest / unauthenticated request
     }
 
-    // Admin users bypass the fee
-    if (isAdmin) {
+    // Security rule: Even for an admin account, bypassing the KES 20 fee REQUIRES
+    // explicitly entering and verifying the Admin PIN (x-admin-pin header).
+    // If the admin does NOT enter the Admin PIN, they must pay KES 20 like any customer.
+    const providedAdminPin = (req.headers.get('x-admin-pin') || '').trim();
+    const expectedAdminPin = (process.env.ADMIN_BOT_PIN || '').trim();
+    const hasVerifiedAdminPin =
+      isAdminAccount &&
+      Boolean(providedAdminPin) &&
+      Boolean(expectedAdminPin) &&
+      safeCompare(providedAdminPin, expectedAdminPin);
+
+    if (hasVerifiedAdminPin) {
       return NextResponse.json({
         success: true,
         access: 'admin',
         feeKes: 0,
+        isAdminAccount: true,
+        requiresAdminPinForFreeDownload: false,
         subscription: null,
       });
     }
@@ -41,16 +52,21 @@ export async function GET(req: NextRequest) {
           success: true,
           access: 'subscription',
           feeKes: 0,
+          isAdminAccount,
+          requiresAdminPinForFreeDownload: false,
           subscription: subStatus.subscription,
         });
       }
     }
 
-    // Standard user or guest: strictly KES 20 per certificate download
+    // Standard user, guest, OR admin who has NOT entered the Admin PIN: must pay configured fee (default KES 20)
+    const feeKes = await getPublicKraCertificatePriceKes();
     return NextResponse.json({
       success: true,
       access: 'pay_per_download',
-      feeKes: DOWNLOAD_FEE_KES,
+      feeKes,
+      isAdminAccount,
+      requiresAdminPinForFreeDownload: isAdminAccount,
       subscription: null,
     });
   } catch (error: any) {

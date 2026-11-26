@@ -20,7 +20,6 @@ import { KRAPortal } from "@/components/kra-portal"
 import { KRAFilingPortal } from "@/components/kra-filing-portal"
 import { GooglePreferredSourceButton } from "@/components/google-preferred-source-button"
 import { Logo } from "@/components/logo"
-import { ThemeToggle } from "@/components/theme-toggle"
 import Link from "next/link"
 
 type ServiceMode = "retrieval" | "filing"
@@ -54,40 +53,44 @@ function FlagshipPortalContent() {
     <div className="min-h-screen overflow-x-hidden bg-surface text-on-surface font-sans selection:bg-primary/20 selection:text-primary flex flex-col">
 
       {/* ============================================================== */}
-      {/* 1. ADAPTIVE RESPONSIVE SOFTLY TOP NAVIGATION BAR */}
+      {/* 1. ADAPTIVE RESPONSIVE GOVTECH TOP NAVIGATION BAR */}
       {/* ============================================================== */}
-      <header className="sticky top-3 z-50 w-full flex justify-center px-4">
-        <div className="w-full max-w-[1220px] rounded-full bg-white/70 dark:bg-stone-900/75 backdrop-blur-[20px] border border-stone-200/70 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05)] px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-50 w-full bg-surface-container-lowest border-b border-outline-variant">
+        <div className="w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
 
           {/* Brand Mark & Identity */}
-          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 transition-opacity hover:opacity-90 shrink-0" aria-label="Akubrecah Entertainment">
-            <Logo height={34} />
-            <div className="hidden sm:flex items-center gap-2 border-l border-stone-200/80 dark:border-stone-700 pl-2.5">
-              <span className="text-xs font-medium tracking-tight text-on-surface whitespace-nowrap">
-                Cyber Portal
-              </span>
-              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#E8EFE8] text-[#292524] shrink-0">
-                Independent
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 transition-opacity hover:opacity-90 min-w-0">
+            <Logo width={120} height={34} className="h-7 sm:h-8 w-auto shrink-0" />
+            <div className="flex flex-col min-w-0 border-l border-outline-variant pl-2.5">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs sm:text-sm font-bold tracking-tight text-on-surface truncate">
+                  Akubrecah<span className="hidden sm:inline"> Cyber Portal</span>
+                </span>
+                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant border border-outline-variant shrink-0">
+                  Independent
+                </span>
+              </div>
+              <span className="text-[10px] text-on-surface-variant hidden md:inline">
+                Statutory Facilitation &amp; Document Retrieval
               </span>
             </div>
           </Link>
 
-          {/* Right Header: Active Mode Badge, Theme Toggle & Profile */}
+          {/* Right Header: Active Mode Badge & Profile */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <ThemeToggle />
             <button
               type="button"
               onClick={() => handleModeChange("retrieval")}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[#292524] text-[#FDFCF8] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white transition-colors"
             >
-              <FileCheck2 className="w-3.5 h-3.5 text-[#FFB7B2] shrink-0" />
+              <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
               <span><span className="hidden sm:inline">Certificate </span>Retrieval</span>
             </button>
             {isLoaded && isSignedIn && (
               <UserButton
                 appearance={{
                   elements: {
-                    userButtonAvatarBox: "w-7 h-7 sm:w-8 sm:h-8 border border-stone-200 rounded-full",
+                    userButtonAvatarBox: "w-7 h-7 sm:w-8 sm:h-8 border border-outline-variant rounded-full",
                   },
                 }}
               />
@@ -100,35 +103,19 @@ function FlagshipPortalContent() {
       {/* ============================================================== */}
       {/* 2. FOCUSED HERO WORKSPACE */}
       {/* ============================================================== */}
-      <div className="flex-1 w-full max-w-[1220px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 relative">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-8 left-1/4 w-72 h-72 rounded-full bg-[#FFE4E1] opacity-60 blur-[85px] animate-float-blob"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-12 right-1/4 w-72 h-72 rounded-full bg-[#E6E6FA] opacity-60 blur-[85px] animate-float-blob [animation-delay:3s]"
-        />
+      <div className="flex-1 w-full max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 py-4 sm:py-6 space-y-5 sm:space-y-6">
 
         {/* Focused Hero Header */}
-        <div className="relative z-10 text-center space-y-2.5 max-w-3xl mx-auto px-1">
-          <div className="flex justify-center pb-1">
-            <Link href="/" className="inline-flex items-center hover:opacity-90 transition-opacity" aria-label="Akubrecah Entertainment">
-              <Logo height={44} />
-            </Link>
-          </div>
-          <div className="font-cursive text-2xl sm:text-3xl text-[#78716C]">
-            independent cyber facilitation space
+        <div className="text-center space-y-1.5 max-w-3xl mx-auto px-1">
+          <div className="text-xs font-semibold text-primary uppercase tracking-wider">
+            Independent Cyber Facilitation Service
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-medium text-on-surface tracking-[-0.025em]">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-on-surface tracking-tight">
             {mode === "retrieval" ? (
-              <>
-                KRA PIN certificate retrieval,{" "}
-                <span className="font-cursive text-4xl sm:text-6xl font-normal">softly</span>
-              </>
+              "KRA PIN Certificate Retrieval"
             ) : (
-              "Kenya P9 tax calculator & filing guide"
+              "Kenya P9 Tax Calculator & Filing Guide"
             )}
           </h1>
 
@@ -480,14 +467,9 @@ function FlagshipPortalContent() {
       {/* ============================================================== */}
       <footer className="mt-auto border-t border-outline-variant bg-surface-container-lowest py-5 sm:py-6 text-xs text-on-surface-variant">
         <div className="w-full max-w-none px-4 sm:px-6 lg:px-10 xl:px-12 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left">
-          <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
-            <Link href="/" className="inline-flex items-center hover:opacity-90 transition-opacity shrink-0" aria-label="Akubrecah Entertainment">
-              <Logo width={116} height={32} className="h-7 w-auto" />
-            </Link>
-            <p className="text-[11px] text-on-surface-variant">
-              &copy; {new Date().getFullYear()} Akubrecah Entertainment. Independent third-party cyber assistance provider. Not affiliated with the Kenya Revenue Authority (KRA).
-            </p>
-          </div>
+          <p className="text-[11px] text-on-surface-variant">
+            &copy; {new Date().getFullYear()} Akubrecah Entertainment. Independent third-party cyber assistance provider. Not affiliated with the Kenya Revenue Authority (KRA).
+          </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px]">
             <GooglePreferredSourceButton siteDomain="akubrecah.com" />

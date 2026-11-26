@@ -186,6 +186,46 @@ describe('Akubrecah Multi-Portal Ecosystem & Private Enterprise Platform', () =>
       expect(lockedOut.authorized).toBe(false);
       expect(lockedOut.statusCode).toBe(429);
     });
+
+    it('requires an admin who does NOT enter the Admin PIN to pay KES 20 on /api/certificate/check-access', async () => {
+      const { vi } = await import('vitest');
+      vi.resetModules();
+      process.env.ADMIN_BOT_PIN = '654321';
+
+      vi.doMock('@clerk/nextjs/server', () => ({
+        auth: vi.fn().mockResolvedValue({ userId: 'clerk_admin_1' }),
+      }));
+      vi.doMock('@/lib/subscription', () => ({
+        isAdminUser: vi.fn().mockResolvedValue(true),
+        getUserSubscriptionStatus: vi.fn().mockResolvedValue({ isSubscribed: false, subscription: null, userId: 'clerk_admin_1' }),
+      }));
+      vi.doMock('@/lib/kra-pricing', () => ({
+        getPublicKraCertificatePriceKes: vi.fn().mockResolvedValue(20),
+      }));
+
+      const { GET } = await import('@/app/api/certificate/check-access/route');
+
+      // 1. Admin WITHOUT x-admin-pin MUST pay KES 20
+      const reqWithoutPin = new NextRequest('https://kra.akubrecah.com/api/certificate/check-access');
+      const resNoPin = await GET(reqWithoutPin);
+      const bodyNoPin = await resNoPin.json();
+      expect(bodyNoPin.access).toBe('pay_per_download');
+      expect(bodyNoPin.feeKes).toBe(20);
+      expect(bodyNoPin.requiresAdminPinForFreeDownload).toBe(true);
+
+      // 2. Admin WITH valid x-admin-pin gets KES 0 access
+      const reqWithPin = new NextRequest('https://kra.akubrecah.com/api/certificate/check-access', {
+        headers: { 'x-admin-pin': '654321' },
+      });
+      const resWithPin = await GET(reqWithPin);
+      const bodyWithPin = await resWithPin.json();
+      expect(bodyWithPin.access).toBe('admin');
+      expect(bodyWithPin.feeKes).toBe(0);
+
+      vi.doUnmock('@clerk/nextjs/server');
+      vi.doUnmock('@/lib/subscription');
+      vi.doUnmock('@/lib/kra-pricing');
+    });
   });
 
   describe('3. Product C — Private Access, Dual-Scope Isolation & Signed Document URLs', () => {

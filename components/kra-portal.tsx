@@ -156,6 +156,10 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
 
   // Subscription & M-Pesa Checkout State (Same-Page, Zero-Redirect)
   const [isSubscribed, setIsSubscribed] = useState(false)
+  const [adminPinInput, setAdminPinInput] = useState("")
+  const [adminPinUnlocked, setAdminPinUnlocked] = useState(false)
+  const [adminPinVerifying, setAdminPinVerifying] = useState(false)
+  const [adminPinError, setAdminPinError] = useState<string | null>(null)
   const [paymentPhone, setPaymentPhone] = useState("")
   const [paymentMethod, setPaymentMethod] = useState<"stk" | "manual">("stk")
   const [manualMpesaCode, setManualMpesaCode] = useState("")
@@ -187,7 +191,8 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
     mpesaStatus === "stk_sent" ||
     mpesaStatus === "waiting" ||
     mpesaStatus === "verifying"
-  const isRecordUnlocked = Boolean(verifiedDownloadId || isAdmin || isSubscribed)
+  // Admins do NOT bypass payment automatically: they MUST verify their Admin PIN or pay KES 20 via M-Pesa
+  const isRecordUnlocked = Boolean(verifiedDownloadId || adminPinUnlocked || isSubscribed)
 
   const isValidUnmaskedKenyanPhone = (raw: string) => {
     const trimmed = raw.trim()
@@ -463,7 +468,7 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
         if (result.pin || result.rawPin) {
           setFormData(prev => ({
             ...prev,
-            pin: isAdmin ? (result.pin || prev.pin) : maskPin(result.pin || prev.pin),
+            pin: adminPinUnlocked ? (result.pin || prev.pin) : maskPin(result.pin || prev.pin),
             rawPin: result.rawPin || prev.rawPin,
           }))
         }
@@ -476,6 +481,8 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
 
       if (result.success && (result.data?.name || result.data?.pin)) {
         setIsSubscribed(Boolean(result.isSubscribed))
+        setAdminPinUnlocked(false)
+        setAdminPinError(null)
         setFormData(prev => {
           const effectiveRawPin =
             result.sealedPin ||
@@ -487,7 +494,7 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
           const updatedData = {
             ...prev,
             fullName: result.data?.name || result.data?.fullName || '',
-            pin: isAdmin ? (result.data?.pin || prev.pin) : maskPin(result.data?.pin || prev.pin),
+            pin: maskPin(result.data?.pin || prev.pin),
             rawPin: effectiveRawPin || result.data?.pin || '',
             idNumber: effectiveIdNumber,
             email: result.data?.email || '',
@@ -515,7 +522,7 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
         trackEvent({ activityType: "view_masked" })
         toast.success(
           isAdmin
-            ? "KRA Taxpayer Details Found! Ready for instant certificate download."
+            ? "KRA Taxpayer Details Found! Enter your Admin PIN or complete KES 20 M-Pesa payment to unlock."
             : "KRA Taxpayer Details Found! Complete M-Pesa payment to unlock your certificate."
         )
       } else {
@@ -993,18 +1000,18 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
   // Called when user proceeds through the modal (active subscription OR after payment confirmed).
   // Downloads ONLY the official KRA PIN Certificate PDF — never a payment receipt.
   const executeDownload = async (downloadId?: string, formOverride?: typeof formData) => {
-    if (isRedemptionExpired && !isAdmin) {
+    if (isRedemptionExpired && !adminPinUnlocked) {
       toast.error("Your 5-minute certificate download window has expired. Please make a new payment.")
       return
     }
 
     const targetDownloadId = downloadId || verifiedDownloadId
-    if (!targetDownloadId && !isAdmin) {
+    if (!targetDownloadId && !adminPinUnlocked) {
       if (isSubscribed) {
         await handleSubscriptionDownload()
         return
       }
-      toast.error("Download token missing. Please complete the payment flow.")
+      toast.error("Download token missing. Please complete the KES 20 M-Pesa payment or verify your Admin PIN.")
       return
     }
 
@@ -1035,7 +1042,10 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
       trackEvent({ activityType: 'download_certificate' })
       const response = await fetch('/api/generate-certificate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminPinUnlocked && adminPinInput.trim() ? { 'x-admin-pin': adminPinInput.trim() } : {}),
+        },
         body: JSON.stringify(payload),
       })
 
@@ -1100,45 +1110,61 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
     }
   }
 
-  // Admin: bypass payment modal entirely — record download directly as subscription-type
-  const handleAdminDownload = async () => {
-    if (!formData.pin || !formData.fullName) {
-      toast.error('Identity details missing. Please verify your ID again.')
+  // Admin PIN Unlock: verifies the entered Admin PIN server-side.
+  // If the admin does NOT enter the PIN, they must pay KES 20 via M-Pesa.
+  const handleVerifyAdminPinUnlock = async () => {
+    const cleanAdminPin = adminPinInput.trim()
+    if (!cleanAdminPin) {
+      setAdminPinError("Enter your Admin PIN to unlock free download, or complete KES 20 M-Pesa payment.")
       return
     }
-    setIsDownloadingPdf(true)
-    const loadingToast = toast.loading('Generating certificate...')
+    setAdminPinVerifying(true)
+    setAdminPinError(null)
     try {
-      const recordRes = await fetch('/api/certificate/record-download', {
+      const targetPin = formData.rawPin || formData.pin
+      const res = await fetch('/api/certificate/admin-unlock', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-pin': cleanAdminPin,
+        },
         body: JSON.stringify({
-          pin: formData.rawPin || formData.pin,
-          downloadType: 'subscription',
-          subscriptionId: 'admin',
+          adminPin: cleanAdminPin,
+          pin: targetPin,
         }),
       })
-      const recordData = await recordRes.json().catch(() => ({}))
-      toast.dismiss(loadingToast)
-      if (recordData.success && recordData.downloadId) {
-        setVerifiedDownloadId(recordData.downloadId)
-        await executeDownload(recordData.downloadId)
-      } else {
-        // Fallback: /api/generate-certificate verifies admin status server-side and creates the download record
-        await executeDownload()
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        setAdminPinError(data.error || "Invalid Admin PIN. Complete KES 20 M-Pesa payment to download.")
+        return
       }
-    } catch {
-      toast.dismiss(loadingToast)
-      await executeDownload()
+      setAdminPinUnlocked(true)
+      setVerifiedDownloadId(data.downloadId)
+      setMpesaStatus("success")
+      setVerifiedReceipt("ADMIN-PIN-VERIFIED")
+      toast.success("Admin PIN verified! Unlocking certificate...")
+      const unmaskedForm = await refreshVerifiedData(data.downloadId, targetPin)
+      await executeDownload(data.downloadId, unmaskedForm || undefined)
+    } catch (err: any) {
+      setAdminPinError(err?.message || "Failed to verify Admin PIN.")
     } finally {
-      setIsDownloadingPdf(false)
+      setAdminPinVerifying(false)
     }
   }
 
-  // Effective full-access flag: admins always have full access
-  const hasFullAccess = isAdmin || isSubscribed
+  // Admin download (only after Admin PIN has been verified)
+  const handleAdminDownload = async () => {
+    if (!adminPinUnlocked) {
+      await checkAccess()
+      return
+    }
+    await executeDownload()
+  }
 
-  const handleDownload = isAdmin ? handleAdminDownload : checkAccess
+  // Effective full-access flag: requires verified Admin PIN or active paid subscription
+  const hasFullAccess = adminPinUnlocked || isSubscribed
+
+  const handleDownload = adminPinUnlocked ? handleAdminDownload : checkAccess
 
   const stepVariants = {
     hidden: { opacity: 0, x: 20 },
@@ -1350,6 +1376,47 @@ export function KRAPortal({ hideHeader = false }: { hideHeader?: boolean } = {})
           )
         })() : (
           <div className="flex flex-col gap-4 min-w-0">
+            {/* Admin PIN Verification Gate: If admin does NOT enter the PIN, they must pay KES 20 via M-Pesa */}
+            {isAdmin && !adminPinUnlocked && (
+              <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 shrink-0" />
+                    Admin PIN Unlock (Optional)
+                  </span>
+                  <span className="text-[10px] font-mono text-on-surface-variant">
+                    No PIN = Pay KES {settledAmount}
+                  </span>
+                </div>
+                <p className="text-[11px] text-on-surface-variant leading-relaxed">
+                  Enter your authorized Admin PIN to download without paying KES {settledAmount}. Leave blank to pay via M-Pesa below.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="password"
+                    value={adminPinInput}
+                    onChange={(e) => {
+                      setAdminPinInput(e.target.value)
+                      if (adminPinError) setAdminPinError(null)
+                    }}
+                    placeholder="Enter Admin PIN..."
+                    className="flex-1 h-9 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-mono text-on-surface focus:outline-none focus:border-primary"
+                  />
+                  <button
+                    type="button"
+                    disabled={adminPinVerifying}
+                    onClick={handleVerifyAdminPinUnlock}
+                    className="h-9 px-3.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 disabled:opacity-50 cursor-pointer shrink-0"
+                  >
+                    {adminPinVerifying ? "Verifying..." : "Verify Admin PIN"}
+                  </button>
+                </div>
+                {adminPinError && (
+                  <p className="text-[11px] font-semibold text-primary">{adminPinError}</p>
+                )}
+              </div>
+            )}
+
             {/* Clean Segmented Payment Mode Switcher */}
             <div className="grid grid-cols-2 p-1 rounded-xl bg-surface-container border border-outline-variant/80 gap-1">
               <button

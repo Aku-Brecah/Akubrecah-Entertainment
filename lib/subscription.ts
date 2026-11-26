@@ -57,18 +57,13 @@ function isCyberDailyQuotaExceeded(cafe: any): { exceeded: boolean; usedToday: n
 }
 
 /**
- * Checks whether a given Clerk user has an active, valid subscription.
- * Admin users are always considered subscribed and bypass the DB lookup.
+ * Checks whether a given Clerk user has an active, valid paid subscription.
+ * Note: Admins are NOT automatically treated as subscribed — they must enter
+ * their Admin PIN to bypass the KES 20 fee, otherwise they must pay like any user.
  */
 export async function getUserSubscriptionStatus(clerkId?: string | null): Promise<UserSubscriptionStatus> {
   if (!clerkId) {
     return { isSubscribed: false, subscription: null, userId: null };
-  }
-
-  // Admins are always treated as subscribed — no payment required.
-  const adminCheck = await isAdminUser(clerkId);
-  if (adminCheck) {
-    return { isSubscribed: true, subscription: null, userId: clerkId };
   }
 
   try {

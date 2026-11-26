@@ -103,11 +103,17 @@ export async function POST(req: NextRequest) {
       isKraStepUpAuthorized = true;
     }
 
-    const adminCaller = await verifyAdminCaller(req);
-    const isAdmin =
-      isKraStepUpAuthorized ||
-      Boolean(adminCaller) ||
-      (userId ? await isAdminUser(userId) : false);
+    // Explicit Admin PIN verification (x-admin-pin header): if an admin does NOT enter
+    // the required Admin PIN (or TOTP step-up token), they must pay KES 20 like any customer.
+    const providedAdminPin = (req.headers.get('x-admin-pin') || (body.adminPin ? String(body.adminPin) : '')).trim();
+    const expectedAdminPin = (process.env.ADMIN_BOT_PIN || '').trim();
+    const hasVerifiedAdminPin =
+      Boolean(providedAdminPin) &&
+      Boolean(expectedAdminPin) &&
+      safeCompare(providedAdminPin, expectedAdminPin);
+
+    const adminCaller = hasVerifiedAdminPin ? await verifyAdminCaller(req) : null;
+    const isAdmin = isKraStepUpAuthorized || Boolean(adminCaller) || (hasVerifiedAdminPin && Boolean(userId && (await isAdminUser(userId))));
 
     let eligibility: any = null;
     if (!isServiceAuthorized) {
