@@ -17,6 +17,7 @@ function sanitizeSlug(rawSlug: unknown): string {
 function revalidateArticleRoutes(slug?: string) {
   try {
     revalidatePath('/articles');
+    revalidatePath('/api/articles');
     revalidatePath('/articles/[slug]', 'page');
     if (slug) {
       revalidatePath(`/articles/${slug}`);

@@ -4,7 +4,7 @@ import { getPublishedArticles } from '@/lib/cms';
 import { Clock, ArrowRight, Calendar } from 'lucide-react';
 import { BreadcrumbSchema } from '@/components/seo/site-schema';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Engineering Articles, KRA Guides & Technical Tutorials',

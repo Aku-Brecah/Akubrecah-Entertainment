@@ -149,6 +149,8 @@ export async function ensureFallbackArticlesSeeded(force = false): Promise<void>
           seoDescription: fb.seoDescription,
         };
 
+        // Never overwrite `isPublished` on existing DB rows so admin disable/draft
+        // decisions are permanently respected across restarts and cooldowns.
         const updateData = FEATURED_REFRESH_SLUGS.has(slugLower)
           ? {
             title: fb.title,
@@ -158,7 +160,6 @@ export async function ensureFallbackArticlesSeeded(force = false): Promise<void>
             tags: fb.tags,
             featuredImage: fb.featuredImage,
             readingTimeMinutes: fb.readingTimeMinutes,
-            isPublished: true,
             publishedAt: fb.publishedAt,
             seoTitle: fb.seoTitle,
             seoDescription: fb.seoDescription,
@@ -347,28 +348,24 @@ export async function getPublishedArticles() {
   const fallbackList = getFallbackArticles();
   try {
     await ensureFallbackArticlesSeeded().catch(() => { });
-    const list = await prisma.article.findMany({
-      where: { isPublished: true },
+    const allDbArticles = await prisma.article.findMany({
       orderBy: { publishedAt: 'desc' },
     });
-    if (Array.isArray(list) && list.length > 0) {
-      const dbSlugs = new Set(list.map((a) => a.slug.toLowerCase()));
-      const enrichedDb = list.map((a) => {
-        const matchingFallback = fallbackList.find(
-          (f) => f.slug.toLowerCase() === a.slug.toLowerCase()
-        );
-        return enrichArticleWithFallback(a, matchingFallback);
-      });
 
-      const merged = [...enrichedDb];
-      for (const fb of fallbackList) {
-        if (!dbSlugs.has(fb.slug.toLowerCase()) && fb.isPublished) {
-          merged.push(fb);
-        }
-      }
-      return merged.sort(
-        (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-      );
+    // Once the articles table contains rows, the database is authoritative:
+    // disabled (`isPublished: false`) or deleted articles must NEVER be re-injected from static fallbacks.
+    if (Array.isArray(allDbArticles) && allDbArticles.length > 0) {
+      const publishedDb = allDbArticles.filter((a) => a.isPublished === true);
+      return publishedDb
+        .map((a) => {
+          const matchingFallback = fallbackList.find(
+            (f) => f.slug.toLowerCase() === a.slug.toLowerCase()
+          );
+          return enrichArticleWithFallback(a, matchingFallback);
+        })
+        .sort(
+          (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+        );
     }
   } catch (error) {
     log.warn('[getPublishedArticles DB Notice - Using Fallback]:', (error as Error)?.message);
