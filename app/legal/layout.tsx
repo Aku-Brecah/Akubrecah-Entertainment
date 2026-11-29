@@ -20,8 +20,8 @@ import {
 
 const LEGAL_NAV = [
   { label: "Overview", href: "/legal", icon: Shield },
-  { label: "Disclaimer", href: "/legal/disclaimer", icon: AlertTriangle },
-  { label: "Privacy Policy", href: "/legal/privacy", icon: Lock },
+  { label: "Disclaimer", href: "/legal/disclaimer", icon: AlertTriangle, badge: "Important" },
+  { label: "Privacy Policy", href: "/legal/privacy", icon: Lock, badge: "KDPA" },
   { label: "Terms of Service", href: "/legal/terms", icon: FileText },
   { label: "Refund Policy", href: "/legal/refund", icon: RotateCcw },
   { label: "Acceptable Use", href: "/legal/aup", icon: Ban },
@@ -77,20 +77,22 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           </nav>
 
           {/* Direct Return Button */}
-          <Link
-            href="/retrieval-portal"
+          <a
+            href="https://kra.akubrecah.com"
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary/80 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Return to Certificate Portal</span>
-          </Link>
+          </a>
         </motion.div>
 
         {/* ============================================================== */}
         {/* HORIZONTAL POLICY SELECTOR TABS */}
         {/* ============================================================== */}
         <div className="overflow-x-auto scrollbar-none pb-1">
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-surface-container-low border border-outline-variant min-w-max">
+          <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-surface-container/60 dark:bg-slate-900/60 border border-border min-w-max">
             {LEGAL_NAV.map((tab) => {
               const Icon = tab.icon
               const isActive = pathname === tab.href
@@ -98,14 +100,25 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
                 <Link
                   key={tab.href}
                   href={tab.href}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     isActive
-                      ? "bg-primary text-white"
-                      : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+                      ? "bg-primary text-white shadow-xs"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{tab.label}</span>
+                  {tab.badge && (
+                    <span
+                      className={`text-[9px] px-1.5 py-0.2 rounded-full font-black uppercase tracking-wider ${
+                        isActive
+                          ? "bg-white/20 text-white"
+                          : "bg-primary/10 text-primary border border-primary/20"
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
                 </Link>
               )
             })}

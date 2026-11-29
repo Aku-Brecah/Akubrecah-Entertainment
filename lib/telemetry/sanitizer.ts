@@ -1,10 +1,31 @@
-import { maskPin, maskEmail, maskPhone } from '@/lib/masking';
-
 /**
  * Privacy & PII Sanitizer for Analytics Telemetry
  * Compliant with the Kenya Data Protection Act (KDPA).
  * Recursively redacts passwords, authentication tokens, payment details, and full PII from analytics payloads.
  */
+
+function maskPin(pin?: string | null): string {
+  if (!pin || typeof pin !== 'string') return '';
+  const trimmed = pin.trim().toUpperCase();
+  if (trimmed.length < 6) return trimmed;
+  return `${trimmed.slice(0, 3)}*****${trimmed.slice(-3)}`;
+}
+
+function maskEmail(email?: string | null): string {
+  if (!email || typeof email !== 'string') return '';
+  const trimmed = email.trim().toLowerCase();
+  const atIndex = trimmed.indexOf('@');
+  if (atIndex < 2) return trimmed;
+  const user = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex);
+  const maskedUser = user.length > 2 ? `${user[0]}***${user[user.length - 1]}` : `${user[0]}*`;
+  return `${maskedUser}${domain}`;
+}
+
+function maskPhone(phone?: string | null): string {
+  if (!phone || typeof phone !== 'string') return '';
+  return '••••••••••';
+}
 
 const FORBIDDEN_KEYS = new Set([
   'password',

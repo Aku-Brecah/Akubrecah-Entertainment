@@ -24,14 +24,11 @@ services:
     networks:
       - akubrecah_net
 
-  # Main Next.js Application (akubrecah.com & kra.akubrecah.com)
+  # Main Website & Business Admin Application (akubrecah.com & admin.akubrecah.com)
   akubrecah-app:
     build:
       context: ..
       dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
-        NEXT_PUBLIC_SUPER_ADMIN_EMAIL: ${NEXT_PUBLIC_SUPER_ADMIN_EMAIL:-}
     container_name: akubrecah_app
     restart: unless-stopped
     env_file:
@@ -47,54 +44,19 @@ services:
       - NODE_ENV=production
       - DATABASE_URL=${DATABASE_URL:-}
       - DIRECT_URL=${DIRECT_URL:-}
-      - NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
-      - CLERK_SECRET_KEY=${CLERK_SECRET_KEY:-}
       - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-https://akubrecah.com}
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - EVOLUTION_API_URL=http://evolution:8080
-      - EVOLUTION_API_KEY=${EVOLUTION_API_KEY}
-      - EVOLUTION_WEBHOOK_SECRET=${EVOLUTION_WEBHOOK_SECRET:?Set EVOLUTION_WEBHOOK_SECRET in .env}
-      - EVOLUTION_INSTANCE_NAME=${EVOLUTION_INSTANCE_NAME:-Akubrecah Entertainment}
       - REDIS_URL=redis://redis:6379
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
       - JWT_SECRET=${JWT_SECRET:-}
       - HMAC_SECRET=${HMAC_SECRET:-}
-      - MPESA_SUBSCRIPTION_AMOUNT_KES=${MPESA_SUBSCRIPTION_AMOUNT_KES:-500}
-      - MPESA_DOWNLOAD_FEE_KES=${MPESA_DOWNLOAD_FEE_KES:-20}
-      - DARAJA_ENVIRONMENT=${DARAJA_ENVIRONMENT:-production}
-      - DARAJA_CONSUMER_KEY=${DARAJA_CONSUMER_KEY:-}
-      - DARAJA_CONSUMER_SECRET=${DARAJA_CONSUMER_SECRET:-}
-      - DARAJA_PASSKEY=${DARAJA_PASSKEY:-}
-      - DARAJA_SHORTCODE=${DARAJA_SHORTCODE:-}
-      - DARAJA_TILL_NUMBER=${DARAJA_TILL_NUMBER:-}
-      - DARAJA_PARTYB=${DARAJA_PARTYB:-}
-      - DARAJA_TRANSACTION_TYPE=${DARAJA_TRANSACTION_TYPE:-CustomerBuyGoodsOnline}
-      - DARAJA_CALLBACK_URL=${DARAJA_CALLBACK_URL:-https://kra.akubrecah.com/api/mpesa/callback}
-      - DARAJA_CALLBACK_TOKEN=${DARAJA_CALLBACK_TOKEN:-}
-      - KRA_API_BASE_URL=${KRA_API_BASE_URL:-https://api.kra.go.ke}
-      - KRA_PIN_CONSUMER_KEY=${KRA_PIN_CONSUMER_KEY:-}
-      - KRA_PIN_CONSUMER_SECRET=${KRA_PIN_CONSUMER_SECRET:-}
-      - KRA_ID_CONSUMER_KEY=${KRA_ID_CONSUMER_KEY:-}
-      - KRA_ID_CONSUMER_SECRET=${KRA_ID_CONSUMER_SECRET:-}
-      # Admin identity — REQUIRED (no code fallback): admin surfaces fail
-      # closed without it. Also passes NEXT_PUBLIC via build args? No — this
-      # is a server env var; set SUPER_ADMIN_EMAIL in deploy/.env.
-      - SUPER_ADMIN_EMAIL=${SUPER_ADMIN_EMAIL:-}
-      - NEXT_PUBLIC_SUPER_ADMIN_EMAIL=${NEXT_PUBLIC_SUPER_ADMIN_EMAIL:-}
-      # Bot/webhook credential separation and mandatory callback token.
-      - ADMIN_BOT_PIN=${ADMIN_BOT_PIN:-}
-      - N8N_DISPATCH_SECRET=${N8N_DISPATCH_SECRET:-}
-      - MPESA_ENV=${MPESA_ENV:-production}
-      - MPESA_CONSUMER_KEY=${MPESA_CONSUMER_KEY:-}
-      - MPESA_CONSUMER_SECRET=${MPESA_CONSUMER_SECRET:-}
-      - MPESA_PASSKEY=${MPESA_PASSKEY:-}
-      - MPESA_SHORTCODE=${MPESA_SHORTCODE:-}
-      - MPESA_TILL_NUMBER=${MPESA_TILL_NUMBER:-}
-      - MPESA_PARTYB=${MPESA_PARTYB:-}
-      - MPESA_TRANSACTION_TYPE=${MPESA_TRANSACTION_TYPE:-CustomerBuyGoodsOnline}
-      - MPESA_CALLBACK_URL=${MPESA_CALLBACK_URL:-https://kra.akubrecah.com/api/mpesa/callback}
-      - MPESA_CALLBACK_TOKEN=${MPESA_CALLBACK_TOKEN:-}
+      - INDEPENDENT_AUTH_SECRET=${INDEPENDENT_AUTH_SECRET:-}
+      - BUSINESS_ADMIN_BOOTSTRAP_EMAIL=${BUSINESS_ADMIN_BOOTSTRAP_EMAIL:-}
+      - BUSINESS_ADMIN_BOOTSTRAP_PASSWORD=${BUSINESS_ADMIN_BOOTSTRAP_PASSWORD:-}
+      - KRA_PORTAL_API_URL=${KRA_PORTAL_API_URL:-https://kra.akubrecah.com}
+      - KRA_PORTAL_KEY_ID=${KRA_PORTAL_KEY_ID:-}
+      - KRA_PORTAL_HMAC_SECRET=${KRA_PORTAL_HMAC_SECRET:-}
+      - FARMERS_PORTAL_URL=${FARMERS_PORTAL_URL:-https://farmers.akubrecah.com}
+      - FARMERS_ADMIN_URL=${FARMERS_ADMIN_URL:-https://farmers-admin.akubrecah.com}
       - INTERNAL_PROXY_SECRET=${INTERNAL_PROXY_SECRET:-}
     depends_on:
       - redis

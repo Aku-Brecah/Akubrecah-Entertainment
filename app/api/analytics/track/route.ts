@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse, after } from 'next/server';
-import prisma from '@/lib/prisma';
+import { createSystemLog } from '@/lib/prisma';
 import { extractClientIp } from '@/lib/rate-limit/ip';
 
 export const maxDuration = 15;
@@ -53,56 +53,33 @@ export async function POST(req: NextRequest) {
     const ip = extractClientIp(req);
     const userAgent = (req.headers.get('user-agent') || '').slice(0, 512);
 
-    const db = prisma as any;
+    // Persist reliably after response via Next.js after() without blocking caller
+    after(async () => {
+      try {
+        const sanitizedMetadata = { ...(metadata || {}) };
+        delete (sanitizedMetadata as any).pin;
+        delete (sanitizedMetadata as any).idNumber;
+        delete (sanitizedMetadata as any).id_number;
+        delete (sanitizedMetadata as any).phone;
+        delete (sanitizedMetadata as any).email;
 
-    // Persist reliably after response via Next.js after() so serverless doesn't drop tasks
-    if (typeof db.sessions?.upsert === 'function') {
-      after(async () => {
-        try {
-          await db.sessions.upsert({
-            where: { id: sessionId },
-            update: {
-              last_activity: new Date(),
-              pin: null,
-              user_agent: userAgent,
-              is_mobile: Boolean(isMobile),
-              device_info: deviceInfo,
-            },
-            create: {
-              id: sessionId,
-              pin: null,
-              status: 'prospect',
-              is_mobile: Boolean(isMobile),
-              ip_address: ip,
-              user_agent: userAgent,
-              device_info: deviceInfo,
-              last_activity: new Date(),
-            },
-          });
-
-          if (typeof db.session_activities?.create === 'function') {
-            const sanitizedMetadata = { ...(metadata || {}) };
-            delete (sanitizedMetadata as any).pin;
-            delete (sanitizedMetadata as any).idNumber;
-            delete (sanitizedMetadata as any).id_number;
-            delete (sanitizedMetadata as any).phone;
-            delete (sanitizedMetadata as any).email;
-
-            await db.session_activities.create({
-              data: {
-                id: 'act_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now(),
-                session_id: sessionId,
-                activity_type: String(activityType).substring(0, 50),
-                description: description ? String(description).substring(0, 255) : null,
-                metadata: sanitizedMetadata,
-              },
-            });
-          }
-        } catch {
-          // Non-blocking background telemetry
-        }
-      });
-    }
+        await createSystemLog({
+          level: 'info',
+          service: 'WEB_ANALYTICS',
+          message: `${String(activityType).slice(0, 50)}${description ? `: ${String(description).slice(0, 180)}` : ''}`,
+          actor: sessionId,
+          ip,
+          details: {
+            isMobile: Boolean(isMobile),
+            userAgent,
+            deviceInfo,
+            metadata: sanitizedMetadata,
+          },
+        });
+      } catch {
+        // Non-blocking background telemetry
+      }
+    });
 
     return NextResponse.json({ success: true });
   } catch {

@@ -810,9 +810,9 @@ export function DisclaimerView() {
               Statutory Disclaimer and our binding Terms of Service.
             </p>
             <div className="pt-2 flex justify-center gap-4 text-xs font-semibold text-primary">
-              <Link href="/retrieval-portal" className="hover:underline flex items-center gap-1">
+              <a href="https://kra.akubrecah.com" target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1">
                 Go to Certificate Retrieval <ArrowRight className="w-3 h-3" />
-              </Link>
+              </a>
               <Link href="/legal" className="hover:underline">
                 View All Legal Policies
               </Link>

@@ -33,26 +33,22 @@ export function getTierForRoute(pathname: string): RateTier {
     return { limit, windowMs, tierKey: 'mpesa_poll' };
   }
 
-  // Tier 3: Financial STK Push triggers, file uploads, and browser automation (10 req/min)
+  // Tier 3: Admin Login, Form Submissions, and Inquiries (10 req/min)
   if (
+    pathname.startsWith('/api/admin/auth') ||
+    pathname.startsWith('/api/admin/smtp') ||
+    pathname.startsWith('/api/inquiries') ||
     pathname.startsWith('/api/mpesa/stkpush') ||
-    pathname.startsWith('/api/cyber/subscribe-web') ||
-    pathname.startsWith('/api/kra/nil-return') ||
-    pathname.startsWith('/api/kra/upload-id') ||
-    pathname.startsWith('/api/admin/magic-login') ||
-    pathname.startsWith('/api/inquiries')
+    pathname.startsWith('/api/kra/nil-return')
   ) {
     const limit = Number(process.env.RATE_LIMIT_STRICT) || 10;
     return { limit, windowMs, tierKey: 'strict' };
   }
 
-  // Tier 3: KRA Registry Lookups, Live Verification, and CAPTCHA Generation (30 req/min)
+  // Tier 3b: Admin Operations (30 req/min)
   if (
-    pathname.startsWith('/api/kra/retrieve') ||
-    pathname.startsWith('/api/kra/live-verify') ||
-    pathname.startsWith('/api/kra/captcha') ||
-    pathname.startsWith('/api/certificate/') ||
-    pathname.startsWith('/api/admin/')
+    pathname.startsWith('/api/admin/') ||
+    pathname.startsWith('/api/kra/retrieve')
   ) {
     const limit = Number(process.env.RATE_LIMIT_LOOKUP) || 30;
     return { limit, windowMs, tierKey: 'lookup' };

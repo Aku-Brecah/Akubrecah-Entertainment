@@ -15,13 +15,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1.0,
     },
     {
-      url: `${baseUrl}/retrieval-portal`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.95,
-      images: [`${baseUrl}/blog/kra-pin-retrieval-portal.png`],
-    },
-    {
       url: `${baseUrl}/articles/kra-pin-retrieval-online-using-id-number-itax-login-guide`,
       lastModified: new Date('2026-11-14T18:00:00.000Z'),
       changeFrequency: 'daily',

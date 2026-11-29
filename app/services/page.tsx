@@ -1,6 +1,13 @@
 import {
   ArrowRight,
+  Bus,
   CheckCircle2,
+  CreditCard,
+  Landmark,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -48,9 +55,9 @@ export const metadata: Metadata = {
 
 const servicesFaqs = [
   {
-    question: "What core software engineering services does Akubrecah provide?",
+    question: "What core sovereign & enterprise platforms does Akubrecah engineer?",
     answer:
-      "We deliver four core engineering practices: full-stack web applications and statutory portals (Next.js/TypeScript), Safaricom Daraja M-Pesa payment and ledger systems, cross-platform mobile applications with offline sync, and automated cloud/media processing pipelines.",
+      "We engineer four flagship systems: automated sovereign tax verification gateways (KRA iTax), high-concurrency Safaricom Daraja M-Pesa STK ledger engines, real-time Nairobi transit fleet telematics, and automated video transcoding & localization studios.",
   },
   {
     question: "How does Akubrecah align with the Kenya Data Protection Act 2019?",
@@ -58,20 +65,21 @@ const servicesFaqs = [
       "Our GovTech gateways utilize in-memory ephemeral parsing pipelines that stream generated PDFs directly from RAM. Citizen tax documents are never saved to persistent disk storage and sensitive identifiers are masked prior to settlement.",
   },
   {
-    question: "Can these systems integrate into existing banking and ERP architectures?",
+    question: "Can these solutions integrate into existing core banking and ERP architectures?",
     answer:
-      "Yes. All systems offer typed REST/webhook handshakes, dead-letter queue isolation, and automated ledger reconciliations compatible with standard banking and enterprise ERPs.",
+      "Yes. All four platforms offer REST/gRPC API handshakes, webhook listeners with dead-letter queue isolation, and automated cryptographic ledger reconciliations compatible with standard banking and enterprise ERPs.",
   },
 ];
 
-const servicePractices = [
+const solutionCards = [
   {
     id: "govtech",
     anchorAlias: "web",
-    practiceCode: "Practice 01 · Web & Statutory Engineering",
-    title: "Web Platforms & Statutory Compliance Gateways",
+    categoryPill: "GOVTECH & WEB PLATFORMS",
+    icon: Landmark,
+    title: "Automated Sovereign Tax Verification & KRA Gateway",
     description:
-      "Server-rendered web applications, internal administrative consoles, and statutory document retrieval architecture. Includes automated KRA PIN verification, Kenya P9 tax calculation, and volatile RAM PDF streaming.",
+      "Resilient web platform and statutory document retrieval architecture. Automated KRA PIN lookup, Kenya P9 tax calculation, and ephemeral PDF streaming with zero unencrypted document persistence.",
     chips: [
       "Volatile RAM PDF streaming",
       "Zero-disk privacy engine",
@@ -83,19 +91,22 @@ const servicePractices = [
       "Privacy-by-design data minimization aligned with the Kenya Data Protection Act 2019.",
     ],
     stack: ["Next.js", "TypeScript", "Volatile Memory Streams", "Node.js", "PostgreSQL"],
-    ctaText: "Inspect Retrieval Portal",
-    ctaHref: "/retrieval-portal",
-    caption: "Figure 1.1 — KRA Tax Verification & Ephemeral Document Streaming Console",
+    ctaText: "Explore GovTech Engine",
+    ctaHref: "https://kra.akubrecah.com",
+    mockupTitle: "kra.akubrecah.com / verification-console",
     mockupImage: "/images/solutions/govtech-gateway.jpg",
     mockupAlt: "KRA Tax Compliance & Verification Interface",
+    isReversed: false,
+    isDarkMockup: false,
   },
   {
     id: "fintech",
     anchorAlias: "enterprise",
-    practiceCode: "Practice 02 · Enterprise & Payment Systems",
-    title: "Daraja M-Pesa STK Billing & Ledger Reconciliation",
+    categoryPill: "FINTECH & ENTERPRISE SETTLEMENT",
+    icon: CreditCard,
+    title: "High-Concurrency Daraja M-Pesa STK & Ledger Reconciliation",
     description:
-      "Financial transaction engines engineered to process mobile money callbacks deterministically. Covers STK push dispatch, fail-closed webhook token verification, and atomic receipt redemption.",
+      "Resilient financial transaction engine designed to handle mobile money traffic reliably. Instant STK push triggers, idempotent callback verification, and automated ledger reconciliation.",
     chips: [
       "Idempotent callback verification",
       "Safaricom Daraja STK Push",
@@ -107,19 +118,22 @@ const servicePractices = [
       "Automatic STK Query reconciliation when callbacks are delayed.",
     ],
     stack: ["Safaricom Daraja API", "Upstash Redis", "TypeScript", "PostgreSQL", "Docker"],
-    ctaText: "Discuss Payment Architecture",
+    ctaText: "Review Fintech Architecture",
     ctaHref: "/contact?solution=fintech",
-    caption: "Figure 1.2 — Daraja M-Pesa Express STK Callback & Reconciliation Pipeline",
+    mockupTitle: "M-PESA ENTERPRISE GATEWAY • RECON ENGINE",
     mockupImage: "/images/solutions/mpesa-reconciliation.jpg",
     mockupAlt: "M-Pesa STK Push Pipeline and Reconciliation Dashboard",
+    isReversed: true,
+    isDarkMockup: true,
   },
   {
     id: "transit",
     anchorAlias: "mobile",
-    practiceCode: "Practice 03 · Mobile Application Ecosystems",
-    title: "Native & Cross-Platform Mobile Engineering",
+    categoryPill: "MOBILE & TRANSIT TELEMATICS",
+    icon: Bus,
+    title: "Real-Time Fleet Telematics & Mobile Ecosystems",
     description:
-      "iOS, Android, and React Native applications built for field operations and East African mobility corridors. Consolidates live GPS telemetry, offline-tolerant state synchronization, and mobile money checkout.",
+      "Cross-platform mobile and geolocation architecture built for East African mobility corridors. Consolidates GPS telemetry, mobile money fare workflows, and adaptive dispatch schedules.",
     chips: [
       "Offline-first mobile sync",
       "Live WebSocket geolocation",
@@ -131,19 +145,22 @@ const servicePractices = [
       "Dynamic dispatch tooling tailored for urban Nairobi transit corridors.",
     ],
     stack: ["React Native / Expo", "WebSocket Gateways", "GeoJSON", "Google Maps", "PostgreSQL"],
-    ctaText: "Read Mobile Case Study",
+    ctaText: "Inspect Fleet Platform",
     ctaHref: "/projects/swiftboda-ride",
-    caption: "Figure 1.3 — Real-Time Fleet Telemetry & Dispatch Application",
+    mockupTitle: "NAIROBI METRO TELEMETRY DISPATCH",
     mockupImage: "/images/solutions/nairobi-fleet-telematics.jpg",
     mockupAlt: "Nairobi Metro Fleet Telemetry and Dispatch Interface",
+    isReversed: false,
+    isDarkMockup: true,
   },
   {
     id: "media",
     anchorAlias: "cloud",
-    practiceCode: "Practice 04 · Cloud Infrastructure & Media Workers",
-    title: "Cloud DevOps & Automated Media Processing Pipelines",
+    categoryPill: "CLOUD INFRASTRUCTURE & MEDIA AI",
+    icon: Sparkles,
+    title: "Cloud Pipelines, DevOps & Media Localization Automation",
     description:
-      "Containerized worker fleets and CI/CD pipelines orchestrating background jobs, audio transcription, English/Swahili subtitle localization, and multi-bitrate media transcoding.",
+      "Automated cloud processing pipelines orchestrating audio transcription, English/Swahili localization, subtitle burning, containerized deployment, and multi-format media streaming.",
     chips: [
       "Containerized cloud workers",
       "English & Swahili NLP",
@@ -155,86 +172,13 @@ const servicePractices = [
       "Multi-bitrate H.264/WebM transcoding optimized for bandwidth-constrained networks.",
     ],
     stack: ["Docker", "FFmpeg Filtergraphs", "Faster-Whisper", "Python", "CI/CD Pipelines"],
-    ctaText: "View Pipeline Case Study",
+    ctaText: "View Media AI Specs",
     ctaHref: "/projects/AutoChop",
-    caption: "Figure 1.4 — Containerized Video Transcoding & Subtitle Alignment Worker",
+    mockupTitle: "AETHERFLOW AI PIPELINE RUNNER",
     mockupImage: "/images/solutions/aetherflow-video-pipeline.jpg",
     mockupAlt: "Aetherflow Video AI Transcoding and Localization Interface",
-  },
-];
-
-const businessServiceDivisions = [
-  {
-    code: "DIV-01",
-    title: "Computer & Printer Services",
-    summary:
-      "Workstation diagnostics, hardware repairs, preventive maintenance, network printer configuration, toner/roller servicing, and office LAN setup.",
-    deliverables: [
-      "Desktop, laptop & server hardware troubleshooting and component upgrades",
-      "LaserJet, InkTank & thermal receipt printer calibration, repair, and network sharing",
-      "Preventive office IT maintenance contracts and on-site technical dispatch",
-    ],
-    ctaHref: "/contact?service=computer-printer",
-  },
-  {
-    code: "DIV-02",
-    title: "Software Development",
-    summary:
-      "Custom web platforms, mobile apps, enterprise ERP/CRM portals, M-Pesa payment integrations, and automated workflow systems.",
-    deliverables: [
-      "Full-stack Next.js, TypeScript, Node.js, and PostgreSQL web applications",
-      "Safaricom Daraja STK Push, C2B/B2C payment ledgers, and API integrations",
-      "Android & iOS mobile applications with offline-first field synchronization",
-    ],
-    ctaHref: "/contact?service=software-development",
-  },
-  {
-    code: "DIV-03",
-    title: "Software Installation & Hardening",
-    summary:
-      "Professional installation, configuration, and licensing setup for operating systems, productivity suites, accounting tools, and endpoint security.",
-    deliverables: [
-      "Windows, Linux & macOS workstation deployment and driver configuration",
-      "Office suites, accounting/POS systems, and specialized creative/CAD software setup",
-      "Antivirus hardening, data backup automation, and system recovery",
-    ],
-    ctaHref: "/contact?service=software-installation",
-  },
-  {
-    code: "DIV-04",
-    title: "Branding & Graphic Design",
-    summary:
-      "Corporate identity systems, logo design, brand books, promotional artwork, packaging, and digital marketing collateral.",
-    deliverables: [
-      "Corporate logos, typography systems, and complete brand guideline manuals",
-      "Company profiles, pitch decks, brochures, flyers, and social media kits",
-      "Signage, banners, vehicle branding, and event display graphics",
-    ],
-    ctaHref: "/contact?service=branding-design",
-  },
-  {
-    code: "DIV-05",
-    title: "Commercial Printing Services",
-    summary:
-      "High-resolution digital and offset printing, bulk document reproduction, binding, lamination, and branded corporate stationery.",
-    deliverables: [
-      "Business cards, letterheads, invoice/receipt books, and branded envelopes",
-      "Bulk report printing, spiral/thermal binding, and high-durability lamination",
-      "Promotional banners, posters, certificates, and custom merchandise print runs",
-    ],
-    ctaHref: "/contact?service=printing-services",
-  },
-  {
-    code: "DIV-06",
-    title: "eCitizen & Digital Assistance Services",
-    summary:
-      "Guided customer assistance for Kenyan digital government and statutory online applications, compliance filings, and document preparation.",
-    deliverables: [
-      "eCitizen account assistance, business name/company registration support, and civil applications",
-      "NTSA TIMS, NSSF, SHA/NHIF, and statutory portal onboarding assistance",
-      "Dedicated customer support via walk-in desk, phone, and WhatsApp Business",
-    ],
-    ctaHref: "/contact?service=ecitizen-assistance",
+    isReversed: true,
+    isDarkMockup: true,
   },
 ];
 
@@ -242,17 +186,17 @@ const engineeringHighlights = [
   {
     step: "01",
     title: "OWASP-Hardened Standards",
-    desc: "Input validation, rate limiting, zero-secret source control, and strict authorization checks enforced across every server route.",
+    desc: "Vulnerability assessments, zero-trust network policies, rate-limiting, and automated SAST/DAST scans on every pull request.",
   },
   {
     step: "02",
     title: "Clean Code & Architecture",
-    desc: "Domain-driven boundaries, single-responsibility services, strict TypeScript typing, and automated test coverage per vertical slice.",
+    desc: "Domain-driven design, single-responsibility modules, strict typing, and comprehensive test coverage across every vertical slice.",
   },
   {
     step: "03",
     title: "Telemetry & Observability",
-    desc: "Structured audit logging, upstream latency tracking, and automated health checks across database, auth, and payment dependencies.",
+    desc: "Integrated real-time error tracking, distributed tracing, and automated health checks ensure immediate visibility into system vitals.",
   },
 ];
 
@@ -261,8 +205,8 @@ export default function ServicesPage() {
     <div className="min-h-screen bg-background text-on-surface">
       <ServiceSchema
         name="Engineering Services & Architecture Solutions"
-        description="Full-cycle software engineering services: Next.js & React web applications, native iOS & Android mobile systems, AWS/GCP cloud DevOps, and automated GovTech statutory integration."
-        serviceType="Software Engineering & Enterprise Architecture"
+        description="High-assurance digital platforms, compliance engines, and automated clearing pipelines built specifically for East Africa's regulatory, banking, and real-time transit landscape."
+        serviceType="Sovereign Enterprise Architecture & GovTech Platforms"
         url="https://akubrecah.com/services"
       />
       <BreadcrumbSchema
@@ -274,258 +218,264 @@ export default function ServicesPage() {
       <FaqSchema items={servicesFaqs} />
 
       {/* ============================= HERO SECTION ============================= */}
-      <section className="relative overflow-hidden py-10 md:py-14 border-b border-outline-variant bg-surface-container-lowest">
-        <div className="relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 space-y-6">
-          <nav className="flex items-center gap-2 text-xs text-on-surface-variant">
-            <Link href="/" className="hover:text-on-surface transition-colors">Home</Link>
-            <span>/</span>
-            <span className="text-on-surface font-medium">Engineering &amp; Business Services</span>
-          </nav>
+      <section className="border-b border-outline-variant/60 bg-surface-container-lowest py-12 md:py-16">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12">
+          <div className="max-w-4xl space-y-4">
+            {/* Institutional Pill Badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface-container rounded-full border border-outline-variant">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <span className="text-[10px] sm:text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+                ENGINEERED FOR SOVEREIGN SCALE &amp; MISSION-CRITICAL UPTIME
+              </span>
+            </div>
 
-          <div className="max-w-4xl space-y-3">
-            <span className="text-xs font-mono font-semibold text-primary uppercase tracking-wider block">
-              Technical Capabilities &amp; Business Delivery Practices
-            </span>
-
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-on-surface tracking-tight leading-tight">
-              Full-Cycle Software Engineering &amp; Business Technology Services
+            {/* Main Headline */}
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-on-surface tracking-tight leading-tight">
+              Industry Solutions:{" "}
+              <span className="text-primary">
+                Sovereign &amp; Enterprise Infrastructure
+              </span>
             </h1>
 
-            <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed max-w-2xl">
-              We design, build, and maintain production software systems alongside computer &amp; printer servicing, software installation, corporate branding, commercial printing, and eCitizen assistance across Kenya.
+            {/* Subtext */}
+            <p className="text-base sm:text-lg text-on-surface-variant leading-relaxed max-w-3xl">
+              High-assurance digital platforms, compliance engines, and automated clearing pipelines built specifically for East Africa&apos;s regulatory, banking, and real-time transit landscape.
             </p>
-          </div>
 
-          {/* Practice Quick-Jump Index */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 text-xs">
-            <a href="#web" className="group block p-4 rounded-xl bg-surface border border-outline-variant hover:border-primary transition-colors">
-              <span className="font-mono text-primary font-semibold">01</span>
-              <p className="font-semibold text-sm text-on-surface mt-1">Web &amp; GovTech</p>
-            </a>
-            <a href="#enterprise" className="group block p-4 rounded-xl bg-surface border border-outline-variant hover:border-primary transition-colors">
-              <span className="font-mono text-primary font-semibold">02</span>
-              <p className="font-semibold text-sm text-on-surface mt-1">Daraja &amp; Ledgers</p>
-            </a>
-            <a href="#mobile" className="group block p-4 rounded-xl bg-surface border border-outline-variant hover:border-primary transition-colors">
-              <span className="font-mono text-primary font-semibold">03</span>
-              <p className="font-semibold text-sm text-on-surface mt-1">Mobile Systems</p>
-            </a>
-            <a href="#cloud" className="group block p-4 rounded-xl bg-surface border border-outline-variant hover:border-primary transition-colors">
-              <span className="font-mono text-primary font-semibold">04</span>
-              <p className="font-semibold text-sm text-on-surface mt-1">Cloud &amp; Pipelines</p>
-            </a>
-            <a href="#business-divisions" className="group block p-4 rounded-xl bg-surface border border-outline-variant hover:border-primary transition-colors">
-              <span className="font-mono text-primary font-semibold">05</span>
-              <p className="font-semibold text-sm text-on-surface mt-1">IT, Print &amp; Design</p>
-            </a>
+            {/* Engineering Architecture Guarantees Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-6 border-t border-outline-variant/60">
+              <div className="border-l-2 border-primary pl-4 space-y-0.5">
+                <div className="text-xl sm:text-2xl font-black text-on-surface tracking-tight">
+                  Zero-Disk
+                </div>
+                <div className="text-xs text-on-surface-variant font-medium">
+                  Ephemeral PDF Streams
+                </div>
+              </div>
+              <div className="border-l-2 border-primary pl-4 space-y-0.5">
+                <div className="text-xl sm:text-2xl font-black text-on-surface tracking-tight">
+                  Idempotent
+                </div>
+                <div className="text-xs text-on-surface-variant font-medium">
+                  Daraja STK Reconciliation
+                </div>
+              </div>
+              <div className="border-l-2 border-primary pl-4 space-y-0.5">
+                <div className="text-xl sm:text-2xl font-black text-on-surface tracking-tight">
+                  TLS &amp; AES-256
+                </div>
+                <div className="text-xs text-on-surface-variant font-medium">
+                  Encrypted Data Transit
+                </div>
+              </div>
+              <div className="border-l-2 border-primary pl-4 space-y-0.5">
+                <div className="text-xl sm:text-2xl font-black text-on-surface tracking-tight">
+                  KDPA 2019
+                </div>
+                <div className="text-xs text-on-surface-variant font-medium">
+                  Privacy-by-Design
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ============================= ENGINEERING PRACTICE SPECIFICATIONS ============================= */}
-      <div className="py-10 md:py-14 space-y-10">
-        {servicePractices.map((card) => (
-          <section
-            key={card.id}
-            id={card.id}
-            className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 scroll-mt-24"
-          >
-            <div id={card.anchorAlias} className="scroll-mt-24 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-8 lg:p-10">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-                {/* Specification Column */}
-                <div className="lg:col-span-7 space-y-5">
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-mono font-semibold text-primary uppercase tracking-wider block">
-                      {card.practiceCode}
-                    </span>
-                    <h2 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight leading-snug">
+      {/* ============================= SOLUTION CARDS ============================= */}
+      <div className="py-12 md:py-16 space-y-12 md:space-y-16">
+        {solutionCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <section
+              key={card.id}
+              id={card.id}
+              className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 scroll-mt-24"
+            >
+              <div id={card.anchorAlias} className="scroll-mt-24 bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 sm:p-8 lg:p-10 shadow-sm">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                  {/* Text Column */}
+                  <div
+                    className={`lg:col-span-6 space-y-5 ${
+                      card.isReversed ? "order-1 lg:order-2" : "order-1"
+                    }`}
+                  >
+                    {/* Category Pill */}
+                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface-container rounded-lg border border-outline-variant">
+                      <Icon className="h-4 w-4 text-primary" />
+                      <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
+                        {card.categoryPill}
+                      </span>
+                    </div>
+
+                    {/* Title */}
+                    <h2 className="text-2xl sm:text-3xl font-black text-on-surface tracking-tight leading-snug">
                       {card.title}
                     </h2>
-                  </div>
 
-                  <p className="text-sm text-on-surface-variant leading-relaxed">
-                    {card.description}
-                  </p>
+                    {/* Description */}
+                    <p className="text-sm text-on-surface-variant leading-relaxed">
+                      {card.description}
+                    </p>
 
-                  <div className="flex flex-wrap gap-2">
-                    {card.chips.map((chip) => (
-                      <span
-                        key={chip}
-                        className="inline-flex items-center px-2.5 py-1 rounded bg-surface-container-low text-xs font-medium text-on-surface border border-outline-variant"
-                      >
-                        {chip}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Key Engineering Deliverables (tested in tests/messages.test.ts) */}
-                  <div className="space-y-2 pt-2 border-t border-outline-variant/60">
-                    <span className="text-xs font-semibold text-on-surface uppercase tracking-wider block">
-                      Key Engineering Deliverables
-                    </span>
-                    <ul className="space-y-2 text-xs sm:text-sm text-on-surface-variant">
-                      {card.outcomes.map((bullet) => (
-                        <li key={bullet} className="flex items-start gap-2.5">
-                          <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                          <span>{bullet}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Technology Stack (tested in tests/messages.test.ts) */}
-                  <div className="space-y-2 pt-2 border-t border-outline-variant/60">
-                    <span className="text-xs font-semibold text-on-surface uppercase tracking-wider block">
-                      Technology Stack
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {card.stack.map((tech) => (
+                    {/* Metric Chips */}
+                    <div className="flex flex-wrap gap-2 py-1">
+                      {card.chips.map((chip) => (
                         <span
-                          key={tech}
-                          className="text-xs font-mono px-2.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant border border-outline-variant"
+                          key={chip}
+                          className="inline-flex items-center px-3 py-1 rounded-md bg-surface-container-low text-xs font-semibold text-on-surface border border-outline-variant"
                         >
-                          {tech}
+                          {chip}
                         </span>
                       ))}
                     </div>
+
+                    {/* Bullet Outcomes: Key Engineering Deliverables */}
+                    <div className="space-y-2">
+                      <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider block">
+                        Key Engineering Deliverables
+                      </span>
+                      <ul className="space-y-2.5 text-xs sm:text-sm text-on-surface">
+                        {card.outcomes.map((bullet) => (
+                          <li key={bullet} className="flex items-start gap-2.5">
+                            <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                            <span>{bullet}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Technology Stack */}
+                    <div className="space-y-2 pt-2 border-t border-outline-variant/60">
+                      <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider block">
+                        Technology Stack
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {card.stack.map((tech) => (
+                          <span
+                            key={tech}
+                            className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-surface-container text-on-surface border border-outline-variant"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Action Button */}
+                    <div className="pt-2">
+                      <Button
+                        asChild
+                        size="lg"
+                        className="h-11 px-6 rounded-lg bg-primary text-white font-bold text-xs hover:bg-primary/90 flex items-center gap-2 group transition-all"
+                      >
+                        <Link href={card.ctaHref}>
+                          <span>{card.ctaText}</span>
+                          <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
 
-                  <div className="pt-2">
-                    <Button
-                      asChild
-                      size="lg"
-                      className="h-10 px-5 rounded-lg bg-primary text-white font-semibold text-xs hover:bg-primary/90 flex items-center gap-2 w-fit"
+                  {/* Window Mockup Frame */}
+                  <div
+                    className={`lg:col-span-6 ${
+                      card.isReversed
+                        ? "order-2 lg:order-1"
+                        : "order-2"
+                    }`}
+                  >
+                    <div
+                      className={`rounded-2xl border p-2 shadow-sm ${
+                        card.isDarkMockup
+                          ? "border-stone-800 bg-[#0c1017]"
+                          : "border-outline-variant bg-surface-container-low"
+                      }`}
                     >
-                      <Link href={card.ctaHref}>
-                        <span>{card.ctaText}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </Button>
+                      <div
+                        className={`flex items-center justify-between px-3.5 py-2 border-b rounded-t-xl ${
+                          card.isDarkMockup
+                            ? "border-stone-800 bg-[#131924]"
+                            : "border-outline-variant bg-surface-container-lowest"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <div
+                            className={`w-2.5 h-2.5 rounded-full ${
+                              card.isDarkMockup
+                                ? "bg-stone-700"
+                                : "bg-outline-variant"
+                            }`}
+                          />
+                          <div
+                            className={`w-2.5 h-2.5 rounded-full ${
+                              card.isDarkMockup
+                                ? "bg-stone-700"
+                                : "bg-outline-variant"
+                            }`}
+                          />
+                          <div
+                            className={`w-2.5 h-2.5 rounded-full ${
+                              card.isDarkMockup
+                                ? "bg-stone-700"
+                                : "bg-outline-variant"
+                            }`}
+                          />
+                        </div>
+                        <div
+                          className={`text-[10px] font-mono ${
+                            card.isDarkMockup
+                              ? "text-stone-400"
+                              : "text-on-surface-variant"
+                          }`}
+                        >
+                          {card.mockupTitle}
+                        </div>
+                      </div>
+                      <div
+                        className={`overflow-hidden rounded-b-xl relative aspect-[16/10] ${
+                          card.isDarkMockup
+                            ? "bg-stone-950"
+                            : "bg-surface-container"
+                        }`}
+                      >
+                        <Image
+                          src={card.mockupImage}
+                          alt={card.mockupAlt}
+                          fill
+                          className="object-cover"
+                          sizes="(max-width: 1024px) 100vw, 50vw"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                {/* Clean Architectural Figure Frame (no fake macOS dots) */}
-                <figure className="lg:col-span-5 rounded-lg border border-outline-variant bg-surface-container-low overflow-hidden">
-                  <div className="relative aspect-[16/10] bg-surface-container">
-                    <Image
-                      src={card.mockupImage}
-                      alt={card.mockupAlt}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 1024px) 100vw, 42vw"
-                    />
-                  </div>
-                  <figcaption className="px-4 py-2.5 border-t border-outline-variant text-[11px] font-mono text-on-surface-variant bg-surface-container-lowest">
-                    {card.caption}
-                  </figcaption>
-                </figure>
               </div>
-            </div>
-          </section>
-        ))}
+            </section>
+          );
+        })}
       </div>
 
-      {/* ============================= COMPLETE BUSINESS & IT SERVICE DIVISIONS ============================= */}
-      <section id="business-divisions" className="py-12 border-t border-outline-variant bg-surface">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-outline-variant pb-5">
-            <div className="space-y-1.5 max-w-3xl">
-              <span className="text-xs font-mono font-semibold text-primary uppercase tracking-wider">
-                Akubrecah Business &amp; Technology Catalogue
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-on-surface">
-                Complete Business, IT, Design, Printing &amp; eCitizen Services
-              </h2>
-              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-                Alongside custom software engineering, Akubrecah operates full-service business technology desks covering computer and printer servicing, software installation, corporate branding, commercial printing, and assisted eCitizen services.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <a
-                href="https://wa.me/254791497858?text=Hello%20Akubrecah%2C%20I%20would%20like%20to%20inquire%20about%20your%20business%20services"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
-              >
-                <span>WhatsApp Customer Desk</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </a>
-              <Link
-                href="/contact"
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface text-xs font-semibold hover:bg-surface-container transition-colors"
-              >
-                <span>Request Service Quotation</span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {businessServiceDivisions.map((div) => (
-              <div
-                key={div.code}
-                className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 flex flex-col justify-between space-y-5"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-primary/10 text-primary">
-                      {div.code}
-                    </span>
-                    <span className="text-[11px] font-mono text-on-surface-variant">
-                      Akubrecah Service Desk
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold text-on-surface tracking-tight">
-                    {div.title}
-                  </h3>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">
-                    {div.summary}
-                  </p>
-                  <ul className="space-y-2 pt-2 border-t border-outline-variant/60 text-xs text-on-surface-variant">
-                    {div.deliverables.map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pt-3 border-t border-outline-variant/60 flex items-center justify-between gap-2">
-                  <Link
-                    href={div.ctaHref}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                  >
-                    <span>Book Service / Request Quote</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ============================= QUALITY ASSURANCE STANDARDS ============================= */}
-      <section className="py-12 border-t border-outline-variant bg-surface-container-lowest">
+      <section className="py-12 border-t border-outline-variant/60 bg-surface-container-lowest">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 space-y-8">
-          <div className="border-b border-outline-variant pb-4">
-            <span className="text-xs font-semibold text-primary uppercase tracking-wider">
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <span className="text-xs font-black text-primary uppercase tracking-widest">
               Quality Assurance
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-on-surface mt-1">
-              Verification Standards Applied to Every Engagement
+            <h2 className="text-3xl font-black text-on-surface">
+              Engineering Standards Built Into Every Sprint
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {engineeringHighlights.map((item) => (
               <div
                 key={item.title}
-                className="pt-4 border-t-2 border-outline-variant space-y-2"
+                className="p-7 rounded-2xl bg-surface-container-low border border-outline-variant space-y-4 shadow-xs"
               >
-                <span className="text-xs font-mono font-semibold text-primary">
+                <span className="text-xs font-mono font-black text-primary px-2.5 py-0.5 rounded-lg bg-primary/10 border border-primary/20 w-fit inline-block">
                   {item.step}
                 </span>
-                <h3 className="text-base font-bold text-on-surface">{item.title}</h3>
+                <h3 className="text-lg font-bold text-on-surface">{item.title}</h3>
                 <p className="text-xs text-on-surface-variant leading-relaxed">{item.desc}</p>
               </div>
             ))}
@@ -533,34 +483,48 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      {/* ============================= CONSULTATION CTA ============================= */}
-      <section className="py-12 border-t border-outline-variant bg-surface">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12">
-          <div className="p-8 sm:p-10 rounded-xl bg-surface-container-lowest border border-outline-variant flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="space-y-1.5 max-w-2xl">
-              <h2 className="text-xl sm:text-2xl font-bold text-on-surface tracking-tight">
-                Scope an engineering engagement with our team
-              </h2>
-              <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-                Share your system requirements or evaluate timelines and deliverables using our project scope estimator.
-              </p>
+      {/* ============================= BOTTOM CTA BAND (Obsidian Sovereign Theme) ============================= */}
+      <section className="bg-[#111315] text-white py-16 lg:py-20 border-t border-stone-800">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 text-center space-y-6">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight">
+            Deploy Sovereign Infrastructure with Akubrecah
+          </h2>
+          <p className="text-base sm:text-lg text-stone-300 max-w-2xl mx-auto leading-relaxed">
+            Partner with East Africa&apos;s leading GovTech and systems engineering team to build resilient, compliant software.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <Button
+              asChild
+              size="lg"
+              className="h-12 px-7 rounded-lg bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-colors shadow-md shadow-primary/20"
+            >
+              <Link href="/contact">Schedule Technical Consultation</Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="h-12 px-7 rounded-lg border-stone-700 bg-transparent text-white font-bold text-sm hover:bg-stone-800 transition-colors"
+            >
+              <Link href="/products">Explore Developer APIs</Link>
+            </Button>
+          </div>
+
+          {/* Trust Seals */}
+          <div className="pt-8 border-t border-stone-800/80 flex flex-wrap items-center justify-center gap-6 text-xs text-stone-400 font-medium">
+            <div className="flex items-center gap-1.5">
+              <Lock className="h-4 w-4 text-primary" />
+              <span>Encrypted TLS Handshake</span>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Button
-                asChild
-                size="lg"
-                className="h-10 px-6 rounded-lg bg-primary text-white font-semibold text-xs hover:bg-primary/90"
-              >
-                <Link href="/contact">Schedule Technical Consultation</Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                size="lg"
-                className="h-10 px-5 rounded-lg border-outline-variant font-semibold text-xs hover:bg-surface-container"
-              >
-                <Link href="/estimator">Interactive Cost Estimator</Link>
-              </Button>
+            <span className="w-1 h-1 rounded-full bg-stone-700" />
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <span>KDPA 2019 Privacy-by-Design</span>
+            </div>
+            <span className="w-1 h-1 rounded-full bg-stone-700" />
+            <div className="flex items-center gap-1.5">
+              <Zap className="h-4 w-4 text-primary" />
+              <span>Automated Health Monitoring</span>
             </div>
           </div>
         </div>

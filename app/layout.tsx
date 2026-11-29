@@ -1,14 +1,13 @@
 import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from '@/components/theme-provider'
-import { ClerkProvider } from '@clerk/nextjs'
 
 import { TooltipProviderWrapper } from '@/components/providers/tooltip-provider'
 import { AdminLayoutWrapper } from "@/components/admin-layout-wrapper"
-import KRAAnnouncementBanner from '@/components/KRAAnnouncementBanner'
 import { Analytics } from "@vercel/analytics/next"
 
 import "./globals.css"
 
+import { headers } from 'next/headers';
 import { Metadata } from 'next';
 import { SiteSchema } from '@/components/seo/site-schema';
 
@@ -99,7 +98,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
@@ -108,6 +107,8 @@ export default function RootLayout({
     process.env.VERCEL || 
     process.env.NEXT_PUBLIC_VERCEL_ENV
   );
+  const headerList = await headers();
+  const hostname = headerList.get('x-forwarded-host') || headerList.get('host') || '';
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -118,67 +119,53 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://clerk.akubrecah.com" />
-        <link rel="dns-prefetch" href="https://clerk.akubrecah.com" />
       </head>
       <body className="font-sans" data-theme="default" suppressHydrationWarning={true}>
-        <ClerkProvider 
-          publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-          signInUrl="/sign-in"
-          signUpUrl="/sign-up"
-          appearance={{
-            layout: {
-              unsafe_disableDevelopmentModeWarnings: true,
-            },
-          }}
+        {/* SiteHeader is managed within AdminLayoutWrapper */}
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem={false}
         >
-          {/* SiteHeader is managed within AdminLayoutWrapper */}
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="light"
-            enableSystem={false}
-          >
-            <TooltipProviderWrapper>
-              {/* Accessibility: skip navigation for keyboard users */}
-              <a
-                href="#main-content"
-                className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-primary focus:text-on-primary focus:text-sm focus:font-bold"
-              >
-                Skip to main content
-              </a>
-              <div className="relative flex min-h-screen w-full min-w-0 flex-col overflow-x-clip bg-background">
-                <KRAAnnouncementBanner />
-                <AdminLayoutWrapper>
-                  {children}
-                </AdminLayoutWrapper>
-              </div>
-            </TooltipProviderWrapper>
-            <Toaster
-              toastOptions={{
-                className: 'react-hot-toast',
-                style: {
-                  maxWidth: '500px',
-                  fontFamily: 'var(--font-sans)',
+          <TooltipProviderWrapper>
+            {/* Accessibility: skip navigation for keyboard users */}
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-primary focus:text-on-primary focus:text-sm focus:font-bold"
+            >
+              Skip to main content
+            </a>
+            <div className="relative flex min-h-screen w-full min-w-0 flex-col overflow-x-clip bg-background">
+              <AdminLayoutWrapper hostname={hostname}>
+                {children}
+              </AdminLayoutWrapper>
+            </div>
+          </TooltipProviderWrapper>
+          <Toaster
+            toastOptions={{
+              className: 'react-hot-toast',
+              style: {
+                maxWidth: '500px',
+                fontFamily: 'var(--font-sans)',
+              },
+              success: {
+                duration: 4000,
+                iconTheme: {
+                  primary: '#10B981',
+                  secondary: '#FFFFFF',
                 },
-                success: {
-                  duration: 4000,
-                  iconTheme: {
-                    primary: '#10B981',
-                    secondary: '#FFFFFF',
-                  },
+              },
+              error: {
+                duration: 5000,
+                iconTheme: {
+                  primary: '#EF4444',
+                  secondary: '#FFFFFF',
                 },
-                error: {
-                  duration: 5000,
-                  iconTheme: {
-                    primary: '#EF4444',
-                    secondary: '#FFFFFF',
-                  },
-                },
-              }}
-            />
-            {isVercel && <Analytics />}
-          </ThemeProvider>
-        </ClerkProvider>
+              },
+            }}
+          />
+          {isVercel && <Analytics />}
+        </ThemeProvider>
       </body>
     </html>
   )

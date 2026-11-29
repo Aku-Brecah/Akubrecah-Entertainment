@@ -1,7 +1,6 @@
 import { log } from '@/lib/monitoring/logger';
 import { NextRequest, NextResponse, after } from 'next/server';
 import prisma from '@/lib/prisma';
-import { sendEvolutionTextMessage } from '@/lib/evolution';
 import { extractClientIp } from '@/lib/rate-limit/ip';
 import { sendAdminNotification } from '@/lib/email/reply';
 
@@ -97,34 +96,11 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 5. Automated Multi-Channel Admin Notifications (scheduled via after() so serverless doesn't drop them)
-    const adminPhone = (process.env.SUPER_ADMIN_PHONE || process.env.ADMIN_WHATSAPP_PHONE || '').replace(/[^0-9]/g, '');
-    const alertText =
-      `*NEW CLIENT INQUIRY RECEIVED*\n\n` +
-      `*Client:* ${inquiry.name}\n` +
-      `*Email:* ${inquiry.email}\n` +
-      `*Phone:* ${inquiry.phone || 'Not provided'}\n` +
-      `*Company:* ${inquiry.company || 'Individual / Startup'}\n` +
-      `*Project Type:* ${inquiry.projectType}\n` +
-      `*Subject:* ${inquiry.subject}\n` +
-      `*Budget:* ${inquiry.budget}\n\n` +
-      `*Message:*\n"${inquiry.message}"\n\n` +
-      `_Status: NEW. View and manage in your Admin Portal at /admin/inquiries_`;
-
+    // 5. Automated Admin Email Notification (scheduled via after() so serverless doesn't drop them)
     after(async () => {
-      const tasks: Promise<unknown>[] = [
-        sendAdminNotification(inquiry).catch((err) => {
-          log.warn('[Inquiries Admin Email Alert Error]:', err?.message || err);
-        }),
-      ];
-      if (adminPhone) {
-        tasks.push(
-          sendEvolutionTextMessage(adminPhone, alertText).catch((err) => {
-            log.warn('[Inquiries WhatsApp Alert Error]:', err?.message || err);
-          })
-        );
-      }
-      await Promise.allSettled(tasks);
+      await sendAdminNotification(inquiry).catch((err: unknown) => {
+        log.warn('[Inquiries Admin Email Alert Error]:', (err as Error)?.message || err);
+      });
     });
 
     return NextResponse.json({

@@ -54,9 +54,6 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/postgres?schema=public' }}
           DIRECT_URL: ${{ secrets.DIRECT_URL || 'postgresql://postgres:postgres@localhost:5432/postgres?schema=public' }}
           NEXT_PUBLIC_APP_URL: https://akubrecah.com
-          NEXT_PUBLIC_SUPER_ADMIN_EMAIL: ${{ secrets.NEXT_PUBLIC_SUPER_ADMIN_EMAIL || '' }}
-          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || 'pk_test_placeholder_for_ci' }}
-          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY || 'sk_test_placeholder_for_ci' }}
         run: npm run build
 
   security-scan:
@@ -136,49 +133,15 @@ jobs:
               });
             }
 
-  notify-status:
-    name: 📢 Pipeline Telemetry & Alert
+  ci-gate:
+    name: 🛡️ Aggregate CI Gate
     needs: [quality-gate, security-scan]
     runs-on: ubuntu-latest
     if: always()
     steps:
-      - name: 📱 Dispatch Status Notification
-        env:
-          EVOLUTION_URL: ${{ secrets.EVOLUTION_API_URL }}
-          EVOLUTION_KEY: ${{ secrets.EVOLUTION_API_KEY }}
-          EVOLUTION_INSTANCE: ${{ secrets.EVOLUTION_INSTANCE_NAME || 'Akubrecah Entertainment' }}
-          ADMIN_PHONE: ${{ secrets.ADMIN_WHATSAPP_PHONE || '' }}
-          WEBHOOK_URL: ${{ secrets.WHATSAPP_NOTIFICATION_WEBHOOK }}
-          GATE_STATUS: ${{ needs.quality-gate.result }}
-          SEC_STATUS: ${{ needs.security-scan.result }}
+      - name: Verify all required checks passed
         run: |
-          STATUS="SUCCESS ✅"
-          if [ "$GATE_STATUS" != "success" ] || [ "$SEC_STATUS" != "success" ]; then
-            STATUS="FAILED ❌"
+          if [ "${{ needs.quality-gate.result }}" != "success" ] || [ "${{ needs.security-scan.result }}" != "success" ]; then
+            echo "Required CI check failed or was skipped."
+            exit 1
           fi
-
-          MESSAGE=$(printf "Akubrecah KRA CI Pipeline Alert\n\n• Status: %s\n• Event: %s\n• Branch: %s\n• Commit: %s\n• Author: %s\n\nRun Link: https://github.com/%s/actions/runs/%s" \
-            "$STATUS" "${{ github.event_name }}" "${{ github.ref_name }}" "${{ github.sha }}" "${{ github.actor }}" "${{ github.repository }}" "${{ github.run_id }}")
-
-          # 1. Custom Webhook if configured
-          if [ -n "$WEBHOOK_URL" ]; then
-            echo "Sending notification to webhook..."
-            PAYLOAD=$(jq -n --arg text "$MESSAGE" --arg status "$STATUS" --arg repo "${{ github.repository }}" '{text:$text, status:$status, repo:$repo}')
-            curl -s -X POST "$WEBHOOK_URL" \
-              -H "Content-Type: application/json" \
-              -d "$PAYLOAD" || true
-          fi
-
-          # 2. Evolution API WhatsApp if configured
-          if [ -n "$EVOLUTION_URL" ] && [ -n "$EVOLUTION_KEY" ] && [ -n "$ADMIN_PHONE" ]; then
-            echo "Sending WhatsApp notification via Evolution API..."
-            CLEAN_PHONE=$(echo "$ADMIN_PHONE" | tr -cd '0-9')
-            ENCODED_INST=$(jq -nr --arg s "$EVOLUTION_INSTANCE" '$s|@uri')
-            WA_PAYLOAD=$(jq -n --arg number "$CLEAN_PHONE" --arg text "$MESSAGE" '{number:$number, text:$text}')
-            curl -s -X POST "${EVOLUTION_URL}/message/sendText/${ENCODED_INST}" \
-              -H "apikey: ${EVOLUTION_KEY}" \
-              -H "Content-Type: application/json" \
-              -d "$WA_PAYLOAD" || true
-          fi
-
-          echo "Notification step completed."

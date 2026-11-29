@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { useUser, useClerk } from "@clerk/nextjs";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -80,30 +79,34 @@ const navSections: NavSection[] = [
     badge: "Governance",
     badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
     items: [
-      { href: "/admin/user-management", label: "Staff & Customer Users", icon: Users },
+      { href: "/admin/user-management", label: "Staff Accounts & Access", icon: Users },
       { href: "/admin/role-access", label: "Role & RBAC Access", icon: ShieldCheck },
       { href: "/admin/system-health", label: "System Health & SMTP", icon: Activity },
       { href: "/admin/system-logs", label: "Activity & Audit Logs", icon: Terminal },
     ],
   },
   {
-    title: "Isolated Ecosystem Portals",
-    badge: "External",
+    title: "Connected Ecosystem",
+    badge: "APIs",
     badgeClass: "bg-stone-500/10 text-stone-700 dark:text-stone-300 border-stone-500/20",
     items: [
       { href: "https://akubrecah.com", label: "Main Business Website", icon: Globe, isExternal: true },
       { href: "https://kra-admin.akubrecah.com", label: "KRA Admin Portal (Isolated)", icon: FileCheck2, isExternal: true },
-      { href: "https://mail.akubrecah.com", label: "Mailcow Webmail", icon: Mail, isExternal: true },
-      { href: "https://wa.akubrecah.com", label: "WhatsApp Gateway", icon: Smartphone, isExternal: true },
+      { href: "https://farmers-admin.akubrecah.com", label: "Farmers Admin (Isolated)", icon: Server, isExternal: true },
     ],
   },
 ];
 
+interface AdminStaffSession {
+  userId?: string;
+  email: string;
+  fullName?: string;
+  role: string;
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoaded } = useUser();
-  const { signOut } = useClerk();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -111,25 +114,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isResizing, setIsResizing] = useState(false);
 
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [magicSession, setMagicSession] = useState<{ authenticated: boolean; role?: string; email?: string; phone?: string } | null>(null);
-  const [portalHref, setPortalHref] = useState("/dashboard");
+  const [staffSession, setStaffSession] = useState<AdminStaffSession | null>(null);
+  const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
+  const [portalHref, setPortalHref] = useState("/");
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [unreadInquiriesCount, setUnreadInquiriesCount] = useState<number>(0);
 
-  // Enforce Admin Email Authorization (never match empty strings)
-  const userEmail = (user?.primaryEmailAddress?.emailAddress || "").trim().toLowerCase();
-  const userRole = (user?.publicMetadata?.role as string) || "";
-  const configPublicAdminEmail = (process.env.NEXT_PUBLIC_SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+  // Built-in Business Admin Login / First-Boot Owner Setup states
+  const [authMode, setAuthMode] = useState<"login" | "bootstrap">("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authFullName, setAuthFullName] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authTotp, setAuthTotp] = useState("");
+  const [requiresMfa, setRequiresMfa] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
 
-  const isClerkAdmin = Boolean(
-    userEmail &&
-    (
-      (Boolean(configPublicAdminEmail) && userEmail === configPublicAdminEmail) ||
-      userRole === "Super Admin" ||
-      userRole === "Admin"
-    )
-  );
-  const isAuthorizedAdmin = isClerkAdmin || Boolean(magicSession?.authenticated);
+  const isAuthorizedAdmin = Boolean(staffSession?.email);
 
   // Dynamically load Material Symbols only in Admin view to keep public pages ultra-fast
   useEffect(() => {
@@ -142,41 +143,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       document.head.appendChild(link);
     }
     if (typeof window !== "undefined" && window.location.hostname.toLowerCase().startsWith("admin.")) {
-      setPortalHref("https://akubrecah.com/dashboard");
+      setPortalHref("https://akubrecah.com");
     }
   }, []);
 
-  // Verify magic-cookie / server-side admin session when Clerk alone hasn't authorized the caller
-  useEffect(() => {
-    if (!isLoaded) return;
-    if (isClerkAdmin) {
-      setCheckingAuth(false);
-      return;
-    }
-
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/admin/magic-login?check=1", { cache: "no-store" });
-        const data = await res.json().catch(() => null);
-        if (!cancelled) {
-          setMagicSession(data?.authenticated ? data : { authenticated: false });
-        }
-      } catch {
-        if (!cancelled) {
-          setMagicSession({ authenticated: false });
-        }
-      } finally {
-        if (!cancelled) {
-          setCheckingAuth(false);
+  const verifyBusinessSession = useCallback(async () => {
+    setCheckingAuth(true);
+    try {
+      const res = await fetch("/api/admin/auth", { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.authenticated && data?.caller) {
+        setStaffSession(data.caller);
+        setBootstrapAvailable(false);
+      } else {
+        setStaffSession(null);
+        const canBootstrap = Boolean(data?.bootstrapAvailable);
+        setBootstrapAvailable(canBootstrap);
+        if (canBootstrap) {
+          setAuthMode("bootstrap");
         }
       }
-    })();
+    } catch {
+      setStaffSession(null);
+    } finally {
+      setCheckingAuth(false);
+    }
+  }, []);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [isLoaded, isClerkAdmin, user?.id]);
+  useEffect(() => {
+    verifyBusinessSession();
+  }, [verifyBusinessSession]);
 
   useEffect(() => {
     if (!isAuthorizedAdmin) return;
@@ -201,6 +197,49 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     };
   }, [pathname, isAuthorizedAdmin]);
 
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthSubmitting(true);
+    setAuthError(null);
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          authMode === "bootstrap"
+            ? {
+                action: "bootstrap_owner",
+                email: authEmail,
+                fullName: authFullName || "Platform Owner",
+                password: authPassword,
+              }
+            : {
+                action: "login",
+                email: authEmail,
+                password: authPassword,
+                totpCode: authTotp || undefined,
+              }
+        ),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        if (data.requiresMfa) setRequiresMfa(true);
+        setAuthError(data.error || "Authentication failed.");
+        return;
+      }
+      setAuthPassword("");
+      setAuthTotp("");
+      await verifyBusinessSession();
+      if (pathname === "/admin/login") {
+        router.replace("/admin");
+      }
+    } catch (err: any) {
+      setAuthError(err?.message || "Unable to reach /api/admin/auth.");
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
   const handleSignOut = async () => {
     setIsSigningOut(true);
     try {
@@ -208,16 +247,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     } catch (e) {
       console.error("Logout error:", e);
     }
-    if (typeof document !== "undefined") {
-      document.cookie = "admin_magic_client=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
-      document.cookie = "admin_magic_auth=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
-    }
-    try {
-      await signOut();
-    } catch {
-      // Ignored if not signed in via Clerk
-    }
-    router.push("/sign-in?redirect_url=/admin");
+    setStaffSession(null);
+    router.replace("/admin/login");
     router.refresh();
     setIsSigningOut(false);
   };
@@ -324,7 +355,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [isResizing]);
 
   // Render seamless skeleton shell during initial check (NO distorted text ligatures, NO layout jump)
-  if (!isLoaded || checkingAuth) {
+  if (checkingAuth) {
     return (
       <div className="min-h-screen w-full flex bg-surface-container-lowest text-on-surface">
         {/* Desktop Sidebar Skeleton */}
@@ -367,78 +398,142 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  // Gate 1: Not signed in at all (neither Clerk nor WhatsApp magic session)
-  if (!user && !magicSession?.authenticated) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-surface-container-lowest p-4 relative overflow-hidden font-sans">
-        <div className="w-full max-w-md bg-surface border border-outline-variant p-6 sm:p-8 rounded-3xl shadow-2xl relative z-10 space-y-6 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto text-primary mb-2">
-            <Shield className="w-8 h-8" />
-          </div>
-          <div className="space-y-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
-              Executive Access
-            </span>
-            <h1 className="text-2xl font-black text-on-surface tracking-tight">Admin Command Center</h1>
-            <p className="text-xs text-on-surface-variant max-w-xs mx-auto leading-relaxed">
-              Restricted executive area. Sign in with your registered administrator email to access the command center.
-            </p>
-          </div>
-
-          <div className="space-y-3 pt-2">
-            <Link
-              href="/sign-in?redirect_url=/admin"
-              className="w-full h-12 rounded-xl bg-primary text-white font-bold text-sm shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
-            >
-              <Mail className="w-4 h-4" />
-              <span>Sign In with Admin Email</span>
-            </Link>
-          </div>
-
-          <div className="pt-4 border-t border-outline-variant/60">
-            <Link href="/" className="text-xs text-on-surface-variant hover:text-on-surface font-medium">
-              ← Return to Public Portal
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Gate 2: Signed in, but NOT an authorized administrator
+  // Gate: Independent Business Admin Login & First-Time Owner Bootstrap
   if (!isAuthorizedAdmin) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-surface-container-lowest p-4 relative overflow-hidden font-sans">
-        <div className="w-full max-w-md bg-surface border border-outline-variant p-6 sm:p-8 rounded-3xl shadow-2xl relative z-10 space-y-6 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto text-red-600 mb-2">
-            <Lock className="w-8 h-8" />
-          </div>
-          <div className="space-y-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-red-600 bg-red-500/10 px-2.5 py-0.5 rounded-full border border-red-500/20">
-              Access Denied
+        <div className="w-full max-w-md bg-surface border border-outline-variant p-6 sm:p-8 rounded-3xl shadow-2xl relative z-10 space-y-5">
+          <div className="text-center space-y-2">
+            <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto text-primary">
+              <Shield className="w-7 h-7" />
+            </div>
+            <span className="inline-block text-[10px] font-bold uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
+              admin.akubrecah.com · Business Command
             </span>
-            <h1 className="text-2xl font-black text-on-surface tracking-tight">Unauthorized Account</h1>
-            <p className="text-xs text-on-surface-variant max-w-xs mx-auto leading-relaxed">
-              Signed in as <strong className="text-on-surface">{userEmail || "user"}</strong>. This account is not provisioned with administrative privileges. Please sign in using an authorized administrator email.
+            <h1 className="text-2xl font-black text-on-surface tracking-tight">
+              {authMode === "bootstrap" ? "Create Platform Owner" : "Business Admin Sign In"}
+            </h1>
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              {authMode === "bootstrap"
+                ? "Initialize your independent Business Admin account for akubrecah.com."
+                : "Sign in with your Akubrecah staff credentials (independent of Clerk)."}
             </p>
           </div>
 
-          <div className="space-y-3 pt-2">
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={isSigningOut}
-              className="w-full h-12 rounded-xl bg-primary text-white font-bold text-sm shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>{isSigningOut ? "Signing Out..." : "Sign Out & Switch Account"}</span>
-            </button>
-          </div>
+          {bootstrapAvailable && (
+            <div className="flex rounded-xl bg-surface-container p-1 border border-outline-variant text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode("bootstrap");
+                  setAuthError(null);
+                }}
+                className={`flex-1 py-2 rounded-lg transition-colors ${
+                  authMode === "bootstrap"
+                    ? "bg-primary text-white"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                Initial Owner Setup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode("login");
+                  setAuthError(null);
+                }}
+                className={`flex-1 py-2 rounded-lg transition-colors ${
+                  authMode === "login"
+                    ? "bg-primary text-white"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                Existing Staff Login
+              </button>
+            </div>
+          )}
 
-          <div className="pt-4 border-t border-outline-variant/60">
-            <Link href="/" className="text-xs text-on-surface-variant hover:text-on-surface font-medium">
-              ← Return to Public Portal
-            </Link>
+          {authError && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs font-semibold text-red-600 dark:text-red-400">
+              {authError}
+            </div>
+          )}
+
+          <form onSubmit={handleAuthSubmit} className="space-y-3.5 text-left">
+            {authMode === "bootstrap" && (
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-on-surface">Full Name *</label>
+                <input
+                  required
+                  type="text"
+                  value={authFullName}
+                  onChange={(e) => setAuthFullName(e.target.value)}
+                  placeholder="Platform Owner"
+                  className="w-full h-11 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-on-surface">Staff Email *</label>
+              <input
+                required
+                type="email"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="owner@akubrecah.com"
+                className="w-full h-11 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-on-surface">Password *</label>
+              <input
+                required
+                type="password"
+                minLength={authMode === "bootstrap" ? 8 : 1}
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder={authMode === "bootstrap" ? "Minimum 8 characters" : "Enter password"}
+                className="w-full h-11 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+
+            {requiresMfa && authMode === "login" && (
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-on-surface">6-Digit TOTP Authenticator Code *</label>
+                <input
+                  required
+                  type="text"
+                  maxLength={6}
+                  value={authTotp}
+                  onChange={(e) => setAuthTotp(e.target.value)}
+                  placeholder="123456"
+                  className="w-full h-11 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm font-mono text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={authSubmitting}
+              className="w-full h-11 rounded-xl bg-primary text-white font-bold text-sm shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>
+                {authSubmitting
+                  ? "Authenticating..."
+                  : authMode === "bootstrap"
+                  ? "Create Owner & Enter Admin"
+                  : "Sign In to Business Admin"}
+              </span>
+            </button>
+          </form>
+
+          <div className="pt-3 border-t border-outline-variant/60 text-center">
+            <a href={portalHref} className="text-xs text-on-surface-variant hover:text-on-surface font-medium">
+              ← Return to Public Website
+            </a>
           </div>
         </div>
       </div>
@@ -811,7 +906,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant" />
               <input
                 className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg py-2 pl-10 pr-4 text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-1 focus:ring-primary"
-                placeholder="Search CMS posts, telemetry, KRA records, logs, users..."
+                placeholder="Search CMS posts, CRM leads, invoices, logs..."
                 onClick={() => router.push('/admin/system-logs')}
                 readOnly
                 title="Opens System Logs & Telemetry search"
@@ -841,7 +936,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Client Portal</span>
+              <span>Public Website</span>
             </a>
 
             <Link
@@ -865,12 +960,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Bell className="w-4 h-4" />
             </Link>
 
-            {user?.imageUrl && (
-              <img
-                src={user.imageUrl}
-                alt="Admin Profile"
-                className="w-8 h-8 rounded-full border border-outline-variant object-cover ml-1 shadow-xs"
-              />
+            {staffSession && (
+              <span className="hidden lg:inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant text-[11px] font-semibold text-on-surface">
+                {staffSession.fullName || staffSession.email}
+              </span>
             )}
           </div>
         </header>
