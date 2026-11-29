@@ -15,6 +15,7 @@ const CSRF_EXEMPT_PATH_PREFIXES = [
   '/api/whatsapp/webhook',
   '/api/whatsapp/chat',
   '/api/generate-certificate',
+  '/api/enterprise/v1',
 ];
 
 /**

@@ -1,5 +1,17 @@
 # Implementation Tasks Tracker
 
+## Feature 5: KRA Portal Partner API, Enterprise Activation Control Plane & Two-Repo Split
+- [x] **Task 1: Core Prisma Schema & Migration (`KraEnterprisePartner`, `KraEnterpriseApiAudit`)**
+  - [x] Added models and versioned RLS migration (`prisma/migrations/20261129_kra_enterprise_partner_api/migration.sql`).
+- [x] **Task 2: Hosted M2M API on `kra.akubrecah.com` (`/api/enterprise/v1/*`)**
+  - [x] Implemented `lib/kra-enterprise-partner.ts` (HMAC-SHA256 signing, 300s skew check, nonce replay lock, per-partner rate limits, SSRF-safe signed webhook dispatcher) and `lib/kra-enterprise-lookup.ts`.
+  - [x] Added `status`, `kra/verify-pin`, and `kra/certificate-status` endpoints + CSRF/rate-limit integration.
+- [x] **Task 3: KRA Admin Activation Control Plane (`kra-admin.akubrecah.com`)**
+  - [x] Added `/api/kra-admin/enterprise-partners` and **Enterprise API Links** UI tab with TOTP step-up verification, Activate/Deactivate toggle, and key rotation.
+- [x] **Task 4: Split Farmers Enterprise into Dedicated Private Repo (`Aku-Brecah/akubrecah-farmers-enterprise`)**
+  - [x] Extracted standalone repo with KRA Portal API client, 5-minute grace lease, signed webhook sync, selective KRA/eTIMS gating, standalone Docker Compose, CI/CD, and tests.
+  - [x] Removed `apps/farmers-enterprise` from root repo and decoupled `deploy/docker-compose.yml` & test suites.
+
 ## Feature 1: Admin Executive Dashboard, Transaction Logs, PC Usage Insights & WhatsApp Admin Access
 - [x] **Task 1: Analytics Ingestion & Client Tracking Layer**
   - [x] Create `lib/analytics.ts` client tracking helper (detects Desktop/PC vs Mobile, OS, browser, captures search/payment/download clicks).
@@ -478,3 +490,12 @@
 - [x] **Task 77: Restore Original Akubrecah Crimson Red & Crisp Slate Light/Dark Color Palette (`app/globals.css`, `components/ui/button.tsx`, `components/KRAAnnouncementBanner.tsx`, `app/layout.tsx`):**
   - [x] Restored the exact original Akubrecah Crimson Red (`#ba1a1a` / hover `#991b1b` light, `#dc2626` dark, `#ffffff` foreground), crisp light slate surfaces (`#f8fafc` / `#ffffff` / `#f1f5f9` / `#0f172a` ink), and deep obsidian dark surfaces (`#0c0d12` / `#12141c` / `#171a24` / `#f8fafc` ink) from `main:app/globals.css`.
   - [x] Mapped all Softly layout utility classes cleanly onto the original brand color tokens so both Light and Dark themes preserve the Softly layout, typography, and rounded ergonomics using Akubrecah's original Crimson Red & Slate color palette.
+
+
+## Feature 15: Platform C (Farmers Enterprise & KRA eTIMS) Production Readiness
+- [x] **Task 60: Platform C Full-Stack Production Implementation (`apps/farmers-enterprise/`)**
+  - [x] Fixed `package.json` dependencies (`@types/node@^24.0.0`, Tailwind CSS v4, ESLint 9, Vitest 5) and fixed invalid `Dockerfile` `COPY` syntax; committed `apps/farmers-enterprise/package-lock.json`.
+  - [x] Wired dedicated Prisma Client singleton (`src/lib/db.ts`), idempotent client/project/bootstrap provisioner (`src/lib/bootstrap.ts`), fail-closed production crypto (`src/lib/auth.ts`), dual-engine Redis/memory rate limiter (`src/lib/rate-limit.ts`), DB-backed session & RFC 6238 TOTP MFA (`src/lib/session.ts`), and fixed `src/proxy.ts` admin root cookie bypass + CSP headers.
+  - [x] Implemented full DB-backed APIs across all 3 enterprise modules: Auth + TOTP + Invite acceptance, Farmers CRUD + 20-state onboarding transitions + PIN verification/application cases, 10,000+ chunked CSV bulk import with cross-batch DB deduplication & error CSV exports, pluggable S3/R2 + local-disk private Document Vault (`/api/documents` + `/api/documents/[id]`), dual-purpose KDPA Consents, Suppliers + Agreements + Secondary Devices, Purchases, KRA eTIMS OSCU/VSCU HTTP adapter (`src/lib/etims-client.ts`) + Reverse Invoices + Credit Notes, SMTP/SMS/WhatsApp notifications, Financial Reports + CSV export, and Dual-Scope Admin governance (`users`, `support-grants`, `audit-logs`, `config`, `smtp-test`).
+  - [x] Built Tailwind CSS v4 institutional white-label interactive UIs for Client Operational Portal (`/`), Invited Farmer Self-Service (`/farmer`), Dual-Scope Enterprise Admin (`/admin`), Sign-In with TOTP (`/login`), and Invite Activation (`/invite`).
+  - [x] Verified: `npm run typecheck` (0 errors), `npm run lint` (0 errors), `npm test` (8/8 tests), `npm run build` (standalone production build), and root ecosystem tests (22/22 tests).

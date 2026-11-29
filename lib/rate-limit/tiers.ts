@@ -18,6 +18,12 @@ export function getTierForRoute(pathname: string): RateTier {
     return { limit, windowMs, tierKey: 'health' };
   }
 
+  // Tier 1b: Enterprise Partner M2M API (HMAC-authenticated, partner-scoped rate limits also enforced)
+  if (pathname.startsWith('/api/enterprise/v1')) {
+    const limit = Number(process.env.RATE_LIMIT_ENTERPRISE_M2M) || 300;
+    return { limit, windowMs, tierKey: 'enterprise_m2m' };
+  }
+
   // Tier 2: M-Pesa Payment Verification & Status Polling (180 req/min so 1s STK polling never hits 429)
   if (
     pathname.startsWith('/api/mpesa/verify') ||

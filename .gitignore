@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+**/node_modules
 /.pnp
 .pnp.js
 .yarn/install-state.gz
@@ -11,7 +12,16 @@
 
 # next.js
 /.next/
+**/.next/
 /out/
+**/src/generated/
+**/.private-storage/
+
+# local env files (root and sub-apps)
+.env
+**/.env
+.env*.local
+**/.env*.local
 
 # production
 /build

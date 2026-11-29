@@ -181,6 +181,11 @@ services:
     networks:
       - akubrecah_net
 
+  # Product C (farmers.akubrecah.com & farmers-admin.akubrecah.com) is hosted in its
+  # dedicated standalone repository (`Aku-Brecah/akubrecah-farmers-enterprise`) and
+  # attaches its `farmers-enterprise:3010` + `farmers_postgres` containers to the
+  # shared `akubrecah_net` Docker bridge network so Caddy can proxy traffic to it.
+
 volumes:
   caddy_data:
   caddy_config:
@@ -190,4 +195,5 @@ volumes:
 
 networks:
   akubrecah_net:
+    name: akubrecah_net
     driver: bridge

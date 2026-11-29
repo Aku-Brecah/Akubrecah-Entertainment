@@ -3,8 +3,17 @@
     email poweldayck@gmail.com
 }
 
-# Main Agency & Technology Portal
-akubrecah.com, www.akubrecah.com {
+# =============================================================================
+# PRODUCT A — MAIN AKUBRECAH BUSINESS PLATFORM
+# =============================================================================
+
+# Canonical redirect: www.akubrecah.com -> https://akubrecah.com
+www.akubrecah.com {
+    redir https://akubrecah.com{uri} permanent
+}
+
+# Main Business Website
+akubrecah.com {
     encode gzip zstd
 
     reverse_proxy akubrecah-app:3000 {
@@ -13,13 +22,32 @@ akubrecah.com, www.akubrecah.com {
         header_up X-Forwarded-For {remote_host}
         header_up X-Forwarded-Proto {scheme}
         header_up X-Forwarded-Host {host}
-        # Strip proxy-chain headers a client could spoof and prove origin provenance
         header_up -X-Internal-Proxy-Secret
         header_up X-Internal-Proxy-Secret {env.INTERNAL_PROXY_SECRET}
     }
 }
 
-# Dedicated KRA Compliance & Statutory Retrieval Portal
+# Main Business Administration Dashboard (Isolated Auth & CRM)
+admin.akubrecah.com {
+    encode gzip zstd
+    header X-Robots-Tag "noindex, nofollow, noarchive"
+
+    reverse_proxy akubrecah-app:3000 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Forwarded-Host {host}
+        header_up -X-Internal-Proxy-Secret
+        header_up X-Internal-Proxy-Secret {env.INTERNAL_PROXY_SECRET}
+    }
+}
+
+# =============================================================================
+# PRODUCT B — PUBLIC AKUBRECAH KRA CERTIFICATE PLATFORM
+# =============================================================================
+
+# Public KRA Customer Service Portal (KES 20 / download)
 kra.akubrecah.com {
     encode gzip zstd
 
@@ -29,15 +57,15 @@ kra.akubrecah.com {
         header_up X-Forwarded-For {remote_host}
         header_up X-Forwarded-Proto {scheme}
         header_up X-Forwarded-Host {host}
-        # Strip proxy-chain headers a client could spoof and prove origin provenance
         header_up -X-Internal-Proxy-Secret
         header_up X-Internal-Proxy-Secret {env.INTERNAL_PROXY_SECRET}
     }
 }
 
-# Dedicated Admin Console · CMS & cPanel Control Hub
-admin.akubrecah.com {
+# Independent Public KRA Administration Dashboard (TOTP Step-Up Downloads)
+kra-admin.akubrecah.com {
     encode gzip zstd
+    header X-Robots-Tag "noindex, nofollow, noarchive"
 
     reverse_proxy akubrecah-app:3000 {
         header_up Host {host}
@@ -45,13 +73,52 @@ admin.akubrecah.com {
         header_up X-Forwarded-For {remote_host}
         header_up X-Forwarded-Proto {scheme}
         header_up X-Forwarded-Host {host}
-        # Strip proxy-chain headers a client could spoof and prove origin provenance
         header_up -X-Internal-Proxy-Secret
         header_up X-Internal-Proxy-Secret {env.INTERNAL_PROXY_SECRET}
     }
 }
 
-# Evolution WhatsApp Automation API Gateway
+# =============================================================================
+# PRODUCT C — PRIVATE CLIENT 10,000-FARMER & eTIMS ENTERPRISE PLATFORM
+# Routed to completely separate container (farmers-enterprise:3010) & DB
+# =============================================================================
+
+farmers.akubrecah.com {
+    encode gzip zstd
+    header X-Robots-Tag "noindex, nofollow, noarchive"
+    header X-Frame-Options "DENY"
+
+    reverse_proxy farmers-enterprise:3010 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Forwarded-Host {host}
+        header_up -X-Internal-Proxy-Secret
+        header_up X-Internal-Proxy-Secret {env.FARMERS_INTERNAL_PROXY_SECRET}
+    }
+}
+
+farmers-admin.akubrecah.com {
+    encode gzip zstd
+    header X-Robots-Tag "noindex, nofollow, noarchive"
+    header X-Frame-Options "DENY"
+
+    reverse_proxy farmers-enterprise:3010 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Forwarded-Host {host}
+        header_up -X-Internal-Proxy-Secret
+        header_up X-Internal-Proxy-Secret {env.FARMERS_INTERNAL_PROXY_SECRET}
+    }
+}
+
+# =============================================================================
+# SUPPORTING SERVICES
+# =============================================================================
+
 wa.akubrecah.com {
     encode gzip zstd
 
@@ -63,7 +130,6 @@ wa.akubrecah.com {
     }
 }
 
-# n8n Automation Engine
 n8n.akubrecah.com {
     encode gzip zstd
 
@@ -72,7 +138,6 @@ n8n.akubrecah.com {
     }
 }
 
-# Mailcow Webmail Portal
 mail.akubrecah.com {
     reverse_proxy https://mailcowdockerized-nginx-mailcow-1:8443 {
         transport http {

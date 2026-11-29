@@ -53,7 +53,15 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date();
-    const isAdmin = userId ? await isAdminUser(userId) : false;
+    const { safeCompare } = await import('@/lib/admin-auth');
+    const providedAdminPin = (req.headers.get('x-admin-pin') || (body.adminPin ? String(body.adminPin) : '')).trim();
+    const expectedAdminPin = (process.env.ADMIN_BOT_PIN || '').trim();
+    const hasVerifiedAdminPin =
+      Boolean(providedAdminPin) &&
+      Boolean(expectedAdminPin) &&
+      safeCompare(providedAdminPin, expectedAdminPin);
+    // An admin MUST explicitly verify their Admin PIN to bypass KES 20 payment
+    const isAdmin = hasVerifiedAdminPin && Boolean(userId && (await isAdminUser(userId)));
 
     // 2. Validate access type server-side — never trust client
     if (isAdmin || downloadType === 'subscription') {

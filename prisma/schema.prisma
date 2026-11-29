@@ -621,4 +621,353 @@ model MediaAsset {
   @@map("media_assets")
 }
 
+// =============================================================================
+// PRODUCT A — MAIN BUSINESS PLATFORM & CRM (akubrecah.com / admin.akubrecah.com)
+// =============================================================================
+
+model BusinessStaffUser {
+  id                  String            @id @default(uuid())
+  email               String            @unique
+  fullName            String
+  passwordHash        String
+  role                String            @default("Business Administrator")
+  // Allowed roles: Platform Owner | Main Super Administrator | Business Administrator |
+  // Sales Manager | Content Editor | Customer Support | Finance Officer
+  permissions         String[]          @default([])
+  totpSecretEncrypted String?
+  totpEnabled         Boolean           @default(false)
+  failedAttempts      Int               @default(0)
+  lockedUntil         DateTime?
+  isActive            Boolean           @default(true)
+  lastLoginAt         DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  sessions            BusinessSession[]
+
+  @@index([role])
+  @@index([isActive])
+  @@map("business_staff_users")
+}
+
+model BusinessSession {
+  id           String            @id @default(uuid())
+  tokenHash    String            @unique
+  staffUserId  String
+  staffUser    BusinessStaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  ipAddress    String?
+  userAgent    String?
+  mfaVerified  Boolean           @default(false)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime          @default(now())
+
+  @@index([staffUserId])
+  @@index([expiresAt])
+  @@map("business_sessions")
+}
+
+model BusinessCustomer {
+  id           String              @id @default(uuid())
+  customerCode String              @unique // e.g. AKU-CUST-0001
+  name         String
+  companyName  String?
+  email        String?
+  phone        String?
+  kraPin       String?
+  category     String              @default("corporate") // corporate | sme | individual | institution
+  address      String?
+  notes        String?             @db.Text
+  status       String              @default("active") // active | inactive | vip
+  totalSpend   Float               @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  orders       BusinessOrder[]
+  quotations   BusinessQuotation[]
+  invoices     BusinessInvoice[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@map("business_customers")
+}
+
+model BusinessLead {
+  id              String   @id @default(uuid())
+  name            String
+  company         String?
+  email           String?
+  phone           String?
+  serviceCategory String   // computer_printer | software_dev | software_install | branding_design | printing | ecitizen | support
+  source          String   @default("website") // website | whatsapp | referral | walk_in
+  stage           String   @default("new") // new | contacted | qualified | proposal | negotiation | won | lost
+  estimatedValue  Float    @default(0)
+  currency        String   @default("KES")
+  assignedStaffId String?
+  notes           String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([stage])
+  @@index([serviceCategory])
+  @@index([createdAt])
+  @@map("business_leads")
+}
+
+model BusinessOrder {
+  id              String            @id @default(uuid())
+  orderNumber     String            @unique // e.g. ORD-2026-0001
+  customerId      String?
+  customer        BusinessCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName    String
+  customerEmail   String?
+  customerPhone   String?
+  serviceCategory String
+  items           Json              @default("[]")
+  subtotal        Float             @default(0)
+  taxAmount       Float             @default(0)
+  totalAmount     Float             @default(0)
+  currency        String            @default("KES")
+  status          String            @default("pending") // pending | in_progress | completed | cancelled
+  paymentStatus   String            @default("unpaid") // unpaid | partial | paid | refunded
+  assignedStaffId String?
+  notes           String?           @db.Text
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@map("business_orders")
+}
+
+model BusinessQuotation {
+  id              String            @id @default(uuid())
+  quoteNumber     String            @unique // e.g. QT-2026-0001
+  customerId      String?
+  customer        BusinessCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName    String
+  customerEmail   String?
+  customerPhone   String?
+  serviceCategory String
+  items           Json              @default("[]")
+  subtotal        Float             @default(0)
+  taxAmount       Float             @default(0)
+  totalAmount     Float             @default(0)
+  currency        String            @default("KES")
+  validUntil      DateTime?
+  status          String            @default("draft") // draft | sent | accepted | expired | rejected
+  notes           String?           @db.Text
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@map("business_quotations")
+}
+
+model BusinessInvoice {
+  id               String            @id @default(uuid())
+  invoiceNumber    String            @unique // e.g. INV-AKU-2026-0001
+  orderId          String?
+  customerId       String?
+  customer         BusinessCustomer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName     String
+  customerEmail    String?
+  customerPhone    String?
+  items            Json              @default("[]")
+  subtotal         Float             @default(0)
+  taxAmount        Float             @default(0)
+  totalAmount      Float             @default(0)
+  currency         String            @default("KES")
+  status           String            @default("unpaid") // unpaid | paid | overdue | void
+  dueDate          DateTime?
+  paidAt           DateTime?
+  paymentMethod    String?
+  paymentReference String?
+  notes            String?           @db.Text
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@map("business_invoices")
+}
+
+model BusinessAnnouncement {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  summary     String
+  content     String   @db.Text
+  category    String   @default("company") // company | service | notice | maintenance
+  isPinned    Boolean  @default(false)
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, isPinned])
+  @@map("business_announcements")
+}
+
+/// Non-sensitive commercial contract summary for Product A admin (ZERO farmer PII or KRA PIN access)
+model EnterpriseContractSummary {
+  id                      String    @id @default(uuid())
+  contractCode            String    @unique // e.g. ENT-2026-FARMERS-10K
+  clientDisplayName       String
+  projectTitle            String
+  scopeSummary            String    @db.Text
+  farmerTargetCount       Int       @default(10000)
+  contractStatus          String    @default("active") // draft | active | paused | completed
+  milestoneSummary        Json      @default("[]")
+  integrationFeeKes       Float     @default(0)
+  recurringMaintenanceKes Float     @default(0)
+  billingStatus           String    @default("current")
+  supportTier             String    @default("Enterprise SLA")
+  dedicatedDomain         String    @default("farmers.akubrecah.com")
+  startDate               DateTime  @default(now())
+  renewalDate             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@map("enterprise_contract_summaries")
+}
+
+// =============================================================================
+// PRODUCT B — INDEPENDENT PUBLIC KRA ADMIN (kra-admin.akubrecah.com)
+// =============================================================================
+
+model KraAdminUser {
+  id                     String                  @id @default(uuid())
+  email                  String                  @unique
+  fullName               String
+  passwordHash           String
+  role                   String                  @default("KRA Operations Admin")
+  // Allowed roles: KRA Super Administrator | KRA Operations Admin | KRA Finance Auditor | KRA Support Officer
+  permissions            String[]                @default([])
+  totpSecretEncrypted    String?
+  totpEnabled            Boolean                 @default(false)
+  downloadCodeHash       String?
+  downloadCodeRotatedAt  DateTime?
+  failedLoginAttempts    Int                     @default(0)
+  failedDownloadAttempts Int                     @default(0)
+  lockedUntil            DateTime?
+  isActive               Boolean                 @default(true)
+  lastLoginAt            DateTime?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  sessions               KraAdminSession[]
+  downloadAudits         KraAdminDownloadAudit[]
+
+  @@index([role])
+  @@index([isActive])
+  @@map("kra_admin_users")
+}
+
+model KraAdminSession {
+  id            String       @id @default(uuid())
+  tokenHash     String       @unique
+  kraAdminId    String
+  kraAdmin      KraAdminUser @relation(fields: [kraAdminId], references: [id], onDelete: Cascade)
+  ipAddress     String?
+  userAgent     String?
+  mfaVerifiedAt DateTime?
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@index([kraAdminId])
+  @@index([expiresAt])
+  @@map("kra_admin_sessions")
+}
+
+model KraAdminDownloadAudit {
+  id                     String        @id @default(uuid())
+  kraAdminId             String?
+  kraAdmin               KraAdminUser? @relation(fields: [kraAdminId], references: [id], onDelete: SetNull)
+  adminEmail             String
+  targetPin              String
+  verificationMethod     String        // TOTP | ROTATING_CODE
+  authorizationTokenHash String?       @unique
+  tokenExpiresAt         DateTime?
+  consumedAt             DateTime?
+  ipAddress              String
+  userAgent              String?
+  status                 String        // AUTHORIZED | DOWNLOADED | DENIED | LOCKED_OUT
+  reason                 String?
+  createdAt              DateTime      @default(now())
+
+  @@index([kraAdminId])
+  @@index([targetPin])
+  @@index([status])
+  @@index([createdAt])
+  @@map("kra_admin_download_audits")
+}
+
+model KraRequestLog {
+  id                String   @id @default(uuid())
+  lookupType        String   // PIN | NATIONAL_ID
+  maskedIdentifier  String
+  resolvedPin       String?
+  taxpayerName      String?
+  status            String   // FOUND | NOT_FOUND | ERROR | RATE_LIMITED
+  channel           String   @default("web") // web | whatsapp | cyber
+  ipAddress         String?
+  customerId        String?
+  amountRequiredKes Float    @default(20)
+  createdAt         DateTime @default(now())
+
+  @@index([lookupType, status])
+  @@index([resolvedPin])
+  @@index([createdAt])
+  @@map("kra_request_logs")
+}
+
+/// Registered enterprise partner applications (e.g. Farmers Enterprise) linked to kra.akubrecah.com
+model KraEnterprisePartner {
+  id                  String                  @id @default(uuid())
+  partnerCode         String                  @unique // e.g. FARMERS_ENTERPRISE
+  name                String
+  portalUrl           String?
+  webhookUrl          String?
+  apiKeyId            String                  @unique // e.g. akp_...
+  apiKeyHash          String
+  hmacSecretEncrypted String
+  status              String                  @default("SUSPENDED") // ACTIVE | SUSPENDED | REVOKED
+  scopes              String[]                @default(["kra:status:read", "kra:pin:verify", "kra:id:resolve", "kra:certificate:status", "kra:etims:sync"])
+  rateLimitPerMin     Int                     @default(120)
+  leaseTtlSeconds     Int                     @default(300)
+  lastHeartbeatAt     DateTime?
+  activatedAt         DateTime?
+  suspendedAt         DateTime?
+  updatedByEmail      String?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  audits              KraEnterpriseApiAudit[]
+
+  @@index([status])
+  @@map("kra_enterprise_partners")
+}
+
+/// Privacy-safe M2M partner API audit log (masked identifiers only — zero plaintext farmer PII)
+model KraEnterpriseApiAudit {
+  id            String               @id @default(uuid())
+  partnerId     String
+  partner       KraEnterprisePartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  endpoint      String
+  action        String
+  maskedTarget  String?
+  statusCode    Int
+  outcome       String               // ALLOWED | BLOCKED_INACTIVE | AUTH_FAILED | RATE_LIMITED | UPSTREAM_ERROR
+  correlationId String
+  ipAddress     String?
+  durationMs    Int?
+  createdAt     DateTime             @default(now())
+
+  @@index([partnerId, createdAt])
+  @@index([outcome])
+  @@map("kra_enterprise_api_audits")
+}
+
+
 

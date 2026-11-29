@@ -57,10 +57,105 @@ function getSmtpTransport() {
       user,
       pass,
     },
+    tls: {
+      // Security requirement 11: Strict TLS certificate verification; never disable.
+      rejectUnauthorized: true,
+    },
     connectionTimeout: 8000,
     greetingTimeout: 8000,
     socketTimeout: 10000,
   });
+}
+
+/**
+ * Verifies live SMTP connectivity and TLS handshake without exposing credentials.
+ */
+export async function verifySmtpHealth(): Promise<{
+  configured: boolean;
+  healthy: boolean;
+  host: string;
+  port: number;
+  secure: boolean;
+  from: string;
+  error?: string;
+}> {
+  const host = process.env.SMTP_HOST || '';
+  const port = Number(process.env.SMTP_PORT) || 587;
+  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+  const from = process.env.SMTP_FROM || 'Akubrecah Technologies <noreply@akubrecah.com>';
+
+  const transport = getSmtpTransport();
+  if (!transport) {
+    return {
+      configured: false,
+      healthy: false,
+      host: 'not-configured',
+      port,
+      secure,
+      from,
+      error: 'SMTP_HOST, SMTP_USER, and SMTP_PASS must be configured in production.',
+    };
+  }
+
+  try {
+    await transport.verify();
+    return { configured: true, healthy: true, host, port, secure, from };
+  } catch (err: any) {
+    return {
+      configured: true,
+      healthy: false,
+      host,
+      port,
+      secure,
+      from,
+      error: err?.message || 'SMTP TLS verification failed.',
+    };
+  }
+}
+
+/**
+ * Sends an authorized test email to prove real SMTP transport delivery.
+ */
+export async function sendAuthorizedTestEmail(params: {
+  recipientEmail: string;
+  portalLabel: string;
+  actorEmail: string;
+}): Promise<SendReplyResult> {
+  const safeRecipient = sanitizeHeader(params.recipientEmail);
+  if (!safeRecipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeRecipient)) {
+    return { success: false, deliveryStatus: 'failed', errorMessage: 'Invalid test recipient email.' };
+  }
+  const transport = getSmtpTransport();
+  if (!transport) {
+    return {
+      success: false,
+      deliveryStatus: 'failed',
+      errorMessage: 'SMTP transport is not configured in this environment.',
+    };
+  }
+  try {
+    const fromAddress = sanitizeHeader(
+      process.env.SMTP_FROM || `${params.portalLabel} <noreply@akubrecah.com>`
+    );
+    const info = await transport.sendMail({
+      from: fromAddress,
+      to: safeRecipient,
+      replyTo: sanitizeHeader(process.env.SMTP_REPLY_TO || fromAddress),
+      subject: sanitizeHeader(`[SMTP Verification] ${params.portalLabel} Production Mail Check`),
+      text: `Authorized SMTP delivery check triggered by ${params.actorEmail} for ${params.portalLabel} at ${new Date().toISOString()}.\nTLS certificate verification: STRICT (rejectUnauthorized: true).`,
+    });
+    return {
+      success: true,
+      deliveryStatus: 'sent',
+      providerId: info.messageId || `smtp_test_${Date.now()}`,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      deliveryStatus: 'failed',
+      errorMessage: err?.message || 'Test email delivery failed.',
+    };
+  }
 }
 
 /**

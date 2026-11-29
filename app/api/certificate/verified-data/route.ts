@@ -74,10 +74,18 @@ export async function POST(req: NextRequest) {
       isAuthorized = true;
     }
 
-    // 2. Fallback: Check if authenticated user has active subscription or admin access
+    // 2. Fallback: Check if authenticated user has active paid subscription OR explicitly verified Admin PIN
     if (!isAuthorized && authUserId) {
-      const isAdmin = await isAdminUser(authUserId);
-      if (isAdmin) {
+      const providedAdminPin = (req.headers.get('x-admin-pin') || (body.adminPin ? String(body.adminPin) : '')).trim();
+      const expectedAdminPin = (process.env.ADMIN_BOT_PIN || '').trim();
+      const { safeCompare } = await import('@/lib/admin-auth');
+      const isAdminWithVerifiedPin =
+        Boolean(providedAdminPin) &&
+        Boolean(expectedAdminPin) &&
+        safeCompare(providedAdminPin, expectedAdminPin) &&
+        (await isAdminUser(authUserId));
+
+      if (isAdminWithVerifiedPin) {
         isAuthorized = true;
       } else {
         const sub = await getUserSubscriptionStatus(authUserId);

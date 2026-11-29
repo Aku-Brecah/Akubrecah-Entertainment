@@ -74,9 +74,46 @@ export async function POST(req: NextRequest) {
     const { verifyCertificateDownloadEligibility } = await import('@/lib/mpesa-redemption');
     const { isAdminUser } = await import('@/lib/subscription');
     const { verifyAdminCaller } = await import('@/lib/admin-auth');
-    const adminCaller = await verifyAdminCaller(req);
-    const isAdmin = Boolean(adminCaller) || (userId ? await isAdminUser(userId) : false);
+    const { verifyKraAdminCaller, consumeKraAdminDownloadToken } = await import('@/lib/kra-admin-auth');
+
     const requestedPin = (clientResolvedPin || (pin || '')).toUpperCase().trim();
+    const kraAdminCaller = await verifyKraAdminCaller(req);
+    const adminDownloadToken =
+      req.headers.get('x-kra-admin-download-token') ||
+      (body.adminDownloadToken ? String(body.adminDownloadToken) : null);
+
+    // If caller is on kra-admin.akubrecah.com or supplies a KRA Admin step-up token, enforce single-use token verification
+    let isKraStepUpAuthorized = false;
+    if (kraAdminCaller || adminDownloadToken) {
+      const tokenCheck = await consumeKraAdminDownloadToken({
+        rawToken: adminDownloadToken,
+        targetPin: requestedPin,
+      });
+      if (!tokenCheck.valid) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              tokenCheck.reason ||
+              'Additional KRA Administrator step-up verification (TOTP or rotating download code) is required for KES 0 certificate downloads.',
+          },
+          { status: 403 }
+        );
+      }
+      isKraStepUpAuthorized = true;
+    }
+
+    // Explicit Admin PIN verification (x-admin-pin header): if an admin does NOT enter
+    // the required Admin PIN (or TOTP step-up token), they must pay KES 20 like any customer.
+    const providedAdminPin = (req.headers.get('x-admin-pin') || (body.adminPin ? String(body.adminPin) : '')).trim();
+    const expectedAdminPin = (process.env.ADMIN_BOT_PIN || '').trim();
+    const hasVerifiedAdminPin =
+      Boolean(providedAdminPin) &&
+      Boolean(expectedAdminPin) &&
+      safeCompare(providedAdminPin, expectedAdminPin);
+
+    const adminCaller = hasVerifiedAdminPin ? await verifyAdminCaller(req) : null;
+    const isAdmin = isKraStepUpAuthorized || Boolean(adminCaller) || (hasVerifiedAdminPin && Boolean(userId && (await isAdminUser(userId))));
 
     let eligibility: any = null;
     if (!isServiceAuthorized) {

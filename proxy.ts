@@ -18,6 +18,7 @@ const isPublicRoute = createRouteMatcher([
   '/retrieval-portal(.*)',
   '/legal(.*)',
   '/api/public(.*)',
+  '/api/enterprise/v1(.*)',
   '/api/health(.*)',
   '/api/projects(.*)',
   '/api/articles(.*)',
@@ -149,12 +150,27 @@ export default clerkMiddleware(async (auth, request) => {
     return new NextResponse('Bad Request', { status: 400 });
   }
 
-  // 6. Subdomain routing & Strict Domain Isolation
+  // 6. Subdomain routing & Strict 7-Domain Application Isolation
   const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').toLowerCase();
-  const { isKraSubdomain, isAdminSubdomain, isLocalhost } = classifyHost(host);
+  const hostInfo = classifyHost(host);
+  const {
+    isWwwDomain,
+    isKraSubdomain,
+    isKraAdminSubdomain,
+    isAdminSubdomain,
+    isFarmersSubdomain,
+    isFarmersAdminSubdomain,
+    isLocalhost,
+  } = hostInfo;
 
-  // Case 0: Canonical Domain Enforcement — Permanently redirect legacy *.vercel.app traffic to custom domains
-  if (host.includes('.vercel.app')) {
+  // Case 0a: www.akubrecah.com -> 301 Permanent Redirect to canonical https://akubrecah.com
+  if (isWwwDomain) {
+    const canonicalUrl = new URL(pathname + request.nextUrl.search, 'https://akubrecah.com');
+    return NextResponse.redirect(canonicalUrl, 301);
+  }
+
+  // Case 0b: Canonical Domain Enforcement — Permanently redirect legacy *.vercel.app traffic to custom domains
+  if (hostInfo.isLegacyVercelHost) {
     const targetBase = canonicalTargetForLegacyVercelHost(host);
 
     const redirectUrl = new URL(pathname + request.nextUrl.search, targetBase);
@@ -163,17 +179,29 @@ export default clerkMiddleware(async (auth, request) => {
     return redirectResponse;
   }
 
-  // Case A: Accessing /admin routes on main domain or KRA domain -> redirect to admin.akubrecah.com (allow direct /admin on localhost)
+  // Case A1: Prevent public access to /admin routes from non-admin domains (allow direct /admin on localhost)
   if (!isAdminSubdomain && !isLocalhost) {
     if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-      const targetAdminUrl = new URL(pathname === '/admin' ? '/' : pathname, 'https://admin.akubrecah.com');
+      const targetAdminUrl = new URL(pathname === '/admin' ? '/' : pathname.replace(/^\/admin/, '') || '/', 'https://admin.akubrecah.com');
       targetAdminUrl.search = request.nextUrl.search;
       return NextResponse.redirect(targetAdminUrl, 307);
     }
   }
 
+  // Case A2: Prevent public access to /kra-admin routes from non-kra-admin domains (allow direct /kra-admin on localhost)
+  if (!isKraAdminSubdomain && !isLocalhost) {
+    if (pathname === '/kra-admin' || pathname.startsWith('/kra-admin/')) {
+      const targetKraAdminUrl = new URL(
+        pathname === '/kra-admin' ? '/' : pathname.replace(/^\/kra-admin/, '') || '/',
+        'https://kra-admin.akubrecah.com'
+      );
+      targetKraAdminUrl.search = request.nextUrl.search;
+      return NextResponse.redirect(targetKraAdminUrl, 307);
+    }
+  }
+
   // Case B: In production, redirect sign-in, sign-up, and KRA portal routes from main domain to kra.akubrecah.com
-  if (!isKraSubdomain && !isAdminSubdomain && !isLocalhost) {
+  if (!isKraSubdomain && !isAdminSubdomain && !isKraAdminSubdomain && !isFarmersSubdomain && !isFarmersAdminSubdomain && !isLocalhost) {
     if (pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up')) {
       const kraAuthUrl = new URL(pathname, 'https://kra.akubrecah.com');
       kraAuthUrl.search = request.nextUrl.search;
@@ -186,10 +214,17 @@ export default clerkMiddleware(async (auth, request) => {
     }
   }
 
-  // Case C: Accessing on admin.akubrecah.com
+  // Case C: Accessing on admin.akubrecah.com (Product A — Main Business Administration)
   let response: NextResponse;
   if (isAdminSubdomain) {
-    // 1. Root '/' rewrites to the executive admin dashboard
+    // Hard block cross-product KRA admin or enterprise farmer routes on admin.akubrecah.com
+    if (pathname.startsWith('/kra-admin') || pathname.startsWith('/api/kra-admin') || pathname.startsWith('/farmers')) {
+      return new NextResponse(
+        JSON.stringify({ error: 'Forbidden: Resource belongs to an isolated application boundary.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    // 1. Root '/' rewrites to the executive business admin dashboard
     if (pathname === '/') {
       response = NextResponse.rewrite(new URL('/admin', request.url));
     }
@@ -199,8 +234,21 @@ export default clerkMiddleware(async (auth, request) => {
       cleanUrl.search = request.nextUrl.search;
       return NextResponse.redirect(cleanUrl, 307);
     }
-    // 3. Clean sub-paths: allow accessing /articles, /projects, /system-health directly
+    // 3. Clean sub-paths for Product A Business Admin
     else if (
+      pathname === '/login' || pathname.startsWith('/login/') ||
+      pathname === '/crm' || pathname.startsWith('/crm/') ||
+      pathname === '/customers' || pathname.startsWith('/customers/') ||
+      pathname === '/leads' || pathname.startsWith('/leads/') ||
+      pathname === '/sales' || pathname.startsWith('/sales/') ||
+      pathname === '/catalogue' || pathname.startsWith('/catalogue/') ||
+      pathname === '/orders' || pathname.startsWith('/orders/') ||
+      pathname === '/quotations' || pathname.startsWith('/quotations/') ||
+      pathname === '/invoices' || pathname.startsWith('/invoices/') ||
+      pathname === '/reports' || pathname.startsWith('/reports/') ||
+      pathname === '/staff' || pathname.startsWith('/staff/') ||
+      pathname === '/notifications' || pathname.startsWith('/notifications/') ||
+      pathname === '/contracts' || pathname.startsWith('/contracts/') ||
       pathname === '/articles' || pathname.startsWith('/articles/') ||
       pathname === '/projects' || pathname.startsWith('/projects/') ||
       pathname === '/inquiries' || pathname.startsWith('/inquiries/') ||
@@ -210,8 +258,7 @@ export default clerkMiddleware(async (auth, request) => {
       pathname === '/system-logs' || pathname.startsWith('/system-logs/') ||
       pathname === '/user-management' || pathname.startsWith('/user-management/') ||
       pathname === '/role-access' || pathname.startsWith('/role-access/') ||
-      pathname === '/settings' || pathname.startsWith('/settings/') ||
-      pathname === '/kra-retrievals' || pathname.startsWith('/kra-retrievals/')
+      pathname === '/settings' || pathname.startsWith('/settings/')
     ) {
       response = NextResponse.rewrite(new URL('/admin' + pathname, request.url));
     }
@@ -230,7 +277,27 @@ export default clerkMiddleware(async (auth, request) => {
       response = NextResponse.next();
     }
   }
-  // Case D: Accessing on kra.akubrecah.com
+  // Case D: Accessing on kra-admin.akubrecah.com (Product B — Independent Public KRA Administration)
+  else if (isKraAdminSubdomain) {
+    if (pathname.startsWith('/admin') && !pathname.startsWith('/api/')) {
+      return new NextResponse(
+        JSON.stringify({ error: 'Forbidden: Main Business Admin routes are isolated from KRA Admin.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    if (pathname === '/') {
+      response = NextResponse.rewrite(new URL('/kra-admin', request.url));
+    } else if (pathname === '/kra-admin' || pathname === '/kra-admin/') {
+      const cleanUrl = new URL('/', request.url);
+      cleanUrl.search = request.nextUrl.search;
+      return NextResponse.redirect(cleanUrl, 307);
+    } else if (!pathname.startsWith('/api/') && !pathname.startsWith('/_next/') && !pathname.startsWith('/kra-admin')) {
+      response = NextResponse.rewrite(new URL('/kra-admin' + pathname, request.url));
+    } else {
+      response = NextResponse.next();
+    }
+  }
+  // Case E: Accessing on kra.akubrecah.com (Product B — Public KRA Customer Portal)
   else if (isKraSubdomain) {
     // 1. Root '/' rewrites to the flagship portal hub for all visitors (public access for SEO and users)
     if (pathname === '/') {
@@ -261,8 +328,31 @@ export default clerkMiddleware(async (auth, request) => {
     } else {
       response = NextResponse.next();
     }
+  }
+  // Case F: Accessing on farmers.akubrecah.com or farmers-admin.akubrecah.com (Product C — Isolated Enterprise App)
+  else if (isFarmersSubdomain || isFarmersAdminSubdomain) {
+    // In production, Caddy routes farmers.akubrecah.com & farmers-admin.akubrecah.com directly to
+    // the standalone Product C container (apps/farmers-enterprise on port 3010).
+    // If a request ever reaches the Core App container, fail closed with 421 Misdirected Request.
+    return new NextResponse(
+      JSON.stringify({
+        error: 'Misdirected Request: Private Enterprise Farmer Platform operates on an isolated application deployment.',
+      }),
+      {
+        status: 421,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Robots-Tag': 'noindex, nofollow, noarchive',
+        },
+      }
+    );
   } else {
     response = NextResponse.next();
+  }
+
+  // Prevent search indexing of all administrative and enterprise hostnames
+  if (isAdminSubdomain || isKraAdminSubdomain || isFarmersSubdomain || isFarmersAdminSubdomain) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   }
 
   if (rateLimitHeaders) {

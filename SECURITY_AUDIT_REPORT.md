@@ -116,3 +116,29 @@ While all code-level, configuration-level, and dependency-level vulnerabilities 
 - [x] **SSRF & Stream Limits:** Outbound proxy URLs (`validateProxyUrl`), external URLs (`isSafeExternalUrl`), and Evolution WhatsApp instance names (`resolveSafeEvolutionInstanceName`) block private/loopback/cloud-metadata targets and enforce a 5 MB stream buffer ceiling.
 - [x] **Database RLS:** Idempotent Row Level Security migration (`20261122_security_rls_hardening`) is ready for `npx prisma migrate deploy`.
 - [ ] **Post-Deploy Secret Rotation:** Rotate the n8n MCP JWT token in `https://n8n.akubrecah.com` and verify `N8N_DISPATCH_SECRET` is configured in production environment variables.
+
+
+---
+
+## Addendum — Multi-Portal 3-Product Audit & Hardening (2026-11-26)
+
+### Scope Inspected
+- **Product A (`akubrecah.com`, `admin.akubrecah.com`)**, **Product B (`kra.akubrecah.com`, `kra-admin.akubrecah.com`)**, and **Product C (`apps/farmers-enterprise`: `farmers.akubrecah.com`, `farmers-admin.akubrecah.com`)**.
+- Theme integrity (Softly theme removal & original Akubrecah GovTech restoration), Admin PIN payment bypass paths, ESLint/Git ignore boundaries, Product C runtime routes & APIs, and `npm audit --omit=dev`.
+
+### Confirmed Findings & Remediations
+| ID | Finding | Severity | Status | Remediation & Verification |
+|---|---|---|---|---|
+| **AUD-01** | `POST /api/certificate/record-download` allowed a Clerk admin session to mint a KES 0 download without verifying `ADMIN_BOT_PIN`. | HIGH | **FIXED** | Enforced timing-safe `x-admin-pin` / `adminPin` verification against `ADMIN_BOT_PIN`; admins without a verified PIN must pay KES 20 via M-Pesa. |
+| **AUD-02** | `POST /api/mpesa/callback` checked `MPESA_DOWNLOAD_FEE_KES` instead of the admin-configurable `getPublicKraCertificatePriceKes()`. | MEDIUM | **FIXED** | Wired `getPublicKraCertificatePriceKes()` into both `stkpush` and `callback` underpayment floor checks. |
+| **AUD-03** | Product C (`apps/farmers-enterprise`) redirected unauthenticated traffic to `/login` which was missing alongside `/invite` and live operational API routes. | HIGH | **FIXED** | Implemented `/login`, `/invite`, `/api/health`, `/api/auth`, `/api/farmers/import`, `/api/consents`, `/api/etims/invoices`, and `/api/reports`. |
+| **AUD-04** | Root `eslint.config.mjs` and `.gitignore` only ignored root `.next/` and `/node_modules`, exposing sub-app build artifacts (`apps/farmers-enterprise/.next`, `.env`) to linting and accidental commits. | MEDIUM | **FIXED** | Added `**/.next/**`, `**/node_modules/**`, `**/src/generated/**`, and `**/.env*` ignore patterns. |
+| **AUD-05** | Unapplied `20261126_multi_portal_isolation` migration caused raw Prisma `P2021` 500 errors on `/api/kra-admin/auth` and `/api/admin/auth`. | MEDIUM | **FIXED** | Added graceful `503 MIGRATION_REQUIRED` diagnostics; exact non-destructive `npx prisma db push` instructions documented. |
+
+### Verification Evidence (2026-11-26)
+- `npm audit --omit=dev`: **0 vulnerabilities**
+- `npm run typecheck`: **Passed (0 errors)**
+- `npm run lint -- --quiet`: **Passed (0 errors)**
+- `npm test`: **Passed (20/20 test files, 182/182 tests)**
+- `npm run build`: **Passed (91/91 routes built cleanly)**
+- Softly theme residual scan (`app/`, `components/`): **0 matches (CLEAN)**

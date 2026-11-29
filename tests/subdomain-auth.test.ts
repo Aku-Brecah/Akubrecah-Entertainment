@@ -20,10 +20,60 @@ describe('Subdomain classification (lib/edge/routing.ts)', () => {
     expect(c2.isKraSubdomain).toBe(true);
   });
 
-  it('classifies admin.* hosts as the admin subdomain', () => {
+  it('classifies admin.* hosts as the admin subdomain without colliding with kra-admin or farmers-admin', () => {
     const c = classifyHost('admin.akubrecah.com');
     expect(c.isAdminSubdomain).toBe(true);
     expect(c.isKraSubdomain).toBe(false);
+    expect(c.isKraAdminSubdomain).toBe(false);
+    expect(c.isFarmersAdminSubdomain).toBe(false);
+    expect(c.product).toBe('business');
+    expect(c.surface).toBe('business_admin');
+  });
+
+  it('strictly isolates kra-admin.akubrecah.com from kra.akubrecah.com and admin.akubrecah.com', () => {
+    const ka = classifyHost('kra-admin.akubrecah.com');
+    expect(ka.isKraAdminSubdomain).toBe(true);
+    expect(ka.isKraSubdomain).toBe(false);
+    expect(ka.isAdminSubdomain).toBe(false);
+    expect(ka.isFarmersSubdomain).toBe(false);
+    expect(ka.isFarmersAdminSubdomain).toBe(false);
+    expect(ka.product).toBe('kra');
+    expect(ka.surface).toBe('kra_admin');
+  });
+
+  it('strictly isolates farmers.akubrecah.com, farmers-admin.akubrecah.com, and custom client domains', () => {
+    const fp = classifyHost('farmers.akubrecah.com');
+    expect(fp.isFarmersSubdomain).toBe(true);
+    expect(fp.isFarmersAdminSubdomain).toBe(false);
+    expect(fp.isAdminSubdomain).toBe(false);
+    expect(fp.isKraSubdomain).toBe(false);
+    expect(fp.product).toBe('farmers');
+    expect(fp.surface).toBe('farmers_portal');
+
+    const fa = classifyHost('farmers-admin.akubrecah.com');
+    expect(fa.isFarmersAdminSubdomain).toBe(true);
+    expect(fa.isFarmersSubdomain).toBe(false);
+    expect(fa.isAdminSubdomain).toBe(false);
+    expect(fa.isKraAdminSubdomain).toBe(false);
+    expect(fa.product).toBe('farmers');
+    expect(fa.surface).toBe('farmers_admin');
+
+    const custom = classifyHost('portal.clientdomain.co.ke', 'portal.clientdomain.co.ke');
+    expect(custom.isFarmersSubdomain).toBe(true);
+    expect(custom.product).toBe('farmers');
+    expect(custom.surface).toBe('farmers_portal');
+  });
+
+  it('distinguishes www.akubrecah.com for canonical 301 redirect to akubrecah.com', () => {
+    const wwwHost = classifyHost('www.akubrecah.com');
+    expect(wwwHost.isWwwDomain).toBe(true);
+    expect(wwwHost.isMainDomain).toBe(true);
+    expect(wwwHost.surface).toBe('redirect_canonical');
+
+    const apexHost = classifyHost('akubrecah.com');
+    expect(apexHost.isWwwDomain).toBe(false);
+    expect(apexHost.isMainDomain).toBe(true);
+    expect(apexHost.surface).toBe('public');
   });
 
   it('treats the primary domain and local dev as neutral hosts', () => {
