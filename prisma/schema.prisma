@@ -923,5 +923,51 @@ model KraRequestLog {
   @@map("kra_request_logs")
 }
 
+/// Registered enterprise partner applications (e.g. Farmers Enterprise) linked to kra.akubrecah.com
+model KraEnterprisePartner {
+  id                  String                  @id @default(uuid())
+  partnerCode         String                  @unique // e.g. FARMERS_ENTERPRISE
+  name                String
+  portalUrl           String?
+  webhookUrl          String?
+  apiKeyId            String                  @unique // e.g. akp_...
+  apiKeyHash          String
+  hmacSecretEncrypted String
+  status              String                  @default("SUSPENDED") // ACTIVE | SUSPENDED | REVOKED
+  scopes              String[]                @default(["kra:status:read", "kra:pin:verify", "kra:id:resolve", "kra:certificate:status", "kra:etims:sync"])
+  rateLimitPerMin     Int                     @default(120)
+  leaseTtlSeconds     Int                     @default(300)
+  lastHeartbeatAt     DateTime?
+  activatedAt         DateTime?
+  suspendedAt         DateTime?
+  updatedByEmail      String?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  audits              KraEnterpriseApiAudit[]
+
+  @@index([status])
+  @@map("kra_enterprise_partners")
+}
+
+/// Privacy-safe M2M partner API audit log (masked identifiers only — zero plaintext farmer PII)
+model KraEnterpriseApiAudit {
+  id            String               @id @default(uuid())
+  partnerId     String
+  partner       KraEnterprisePartner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  endpoint      String
+  action        String
+  maskedTarget  String?
+  statusCode    Int
+  outcome       String               // ALLOWED | BLOCKED_INACTIVE | AUTH_FAILED | RATE_LIMITED | UPSTREAM_ERROR
+  correlationId String
+  ipAddress     String?
+  durationMs    Int?
+  createdAt     DateTime             @default(now())
+
+  @@index([partnerId, createdAt])
+  @@index([outcome])
+  @@map("kra_enterprise_api_audits")
+}
+
 
 

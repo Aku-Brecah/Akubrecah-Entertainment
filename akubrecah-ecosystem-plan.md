@@ -29,12 +29,12 @@ Restructure and complete the Akubrecah ecosystem into three strictly isolated pr
 │   ├── admin/                    # admin.akubrecah.com (Product A CRM/Business Admin)
 │   ├── kra-admin/                # kra-admin.akubrecah.com (Product B KRA Admin)
 │   └── retrieval-portal/         # kra.akubrecah.com (Product B Customer Portal)
-├── apps/farmers-enterprise/      # Dedicated Product C deployment (farmers & farmers-admin)
+├── (Standalone Repo: Aku-Brecah/akubrecah-farmers-enterprise) # Product C deployment (farmers & farmers-admin)
 │   ├── prisma/schema.prisma      # Isolated enterprise & eTIMS database schema
-│   ├── src/app/                  # Client operational portal + dual-scope enterprise admin
-│   └── src/lib/                  # Bulk import engine, consent, OSCU/VSCU adapter, RBAC
-├── deploy/                       # 7-domain Caddyfile + isolated Docker Compose services
-└── prisma/                       # Non-destructive migrations for Products A & B
+│   ├── src/app/                  # Client operational portal + dual-scope enterprise admin + KRA Portal webhook/status
+│   └── src/lib/                  # Bulk import engine, consent, OSCU/VSCU adapter, RBAC, kra-portal-client
+├── deploy/                       # 7-domain Caddyfile + Core Docker Compose (joins akubrecah_net with standalone Product C)
+└── prisma/                       # Non-destructive migrations for Products A & B (incl. KraEnterprisePartner)
 ```
 
 ## Task Breakdown

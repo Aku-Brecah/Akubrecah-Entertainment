@@ -1,5 +1,17 @@
 # Implementation Tasks Tracker
 
+## Feature 5: KRA Portal Partner API, Enterprise Activation Control Plane & Two-Repo Split
+- [x] **Task 1: Core Prisma Schema & Migration (`KraEnterprisePartner`, `KraEnterpriseApiAudit`)**
+  - [x] Added models and versioned RLS migration (`prisma/migrations/20261129_kra_enterprise_partner_api/migration.sql`).
+- [x] **Task 2: Hosted M2M API on `kra.akubrecah.com` (`/api/enterprise/v1/*`)**
+  - [x] Implemented `lib/kra-enterprise-partner.ts` (HMAC-SHA256 signing, 300s skew check, nonce replay lock, per-partner rate limits, SSRF-safe signed webhook dispatcher) and `lib/kra-enterprise-lookup.ts`.
+  - [x] Added `status`, `kra/verify-pin`, and `kra/certificate-status` endpoints + CSRF/rate-limit integration.
+- [x] **Task 3: KRA Admin Activation Control Plane (`kra-admin.akubrecah.com`)**
+  - [x] Added `/api/kra-admin/enterprise-partners` and **Enterprise API Links** UI tab with TOTP step-up verification, Activate/Deactivate toggle, and key rotation.
+- [x] **Task 4: Split Farmers Enterprise into Dedicated Private Repo (`Aku-Brecah/akubrecah-farmers-enterprise`)**
+  - [x] Extracted standalone repo with KRA Portal API client, 5-minute grace lease, signed webhook sync, selective KRA/eTIMS gating, standalone Docker Compose, CI/CD, and tests.
+  - [x] Removed `apps/farmers-enterprise` from root repo and decoupled `deploy/docker-compose.yml` & test suites.
+
 ## Feature 1: Admin Executive Dashboard, Transaction Logs, PC Usage Insights & WhatsApp Admin Access
 - [x] **Task 1: Analytics Ingestion & Client Tracking Layer**
   - [x] Create `lib/analytics.ts` client tracking helper (detects Desktop/PC vs Mobile, OS, browser, captures search/payment/download clicks).

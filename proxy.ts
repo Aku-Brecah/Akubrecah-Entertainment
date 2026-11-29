@@ -18,6 +18,7 @@ const isPublicRoute = createRouteMatcher([
   '/retrieval-portal(.*)',
   '/legal(.*)',
   '/api/public(.*)',
+  '/api/enterprise/v1(.*)',
   '/api/health(.*)',
   '/api/projects(.*)',
   '/api/articles(.*)',

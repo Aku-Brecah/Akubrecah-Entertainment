@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   LogOut,
   DollarSign,
+  Link2,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 
@@ -28,6 +29,7 @@ type KraAdminTab =
   | "customers"
   | "revenue"
   | "admin_download"
+  | "enterprise_api"
   | "administrators"
   | "email_security";
 
@@ -66,6 +68,23 @@ export default function IndependentKraAdminDashboard() {
   const [newAdminRole, setNewAdminRole] = useState("KRA Operations Admin");
   const [newAdminTotpSecret, setNewAdminTotpSecret] = useState<string | null>(null);
 
+  // Enterprise Partner API Links state
+  const [enterprisePartners, setEnterprisePartners] = useState<any[]>([]);
+  const [enterpriseAudits, setEnterpriseAudits] = useState<any[]>([]);
+  const [partnerCodeInput, setPartnerCodeInput] = useState("FARMERS_ENTERPRISE");
+  const [partnerNameInput, setPartnerNameInput] = useState("Akubrecah Farmers Enterprise");
+  const [partnerPortalUrl, setPartnerPortalUrl] = useState("https://farmers.akubrecah.com");
+  const [partnerWebhookUrl, setPartnerWebhookUrl] = useState(
+    "https://farmers.akubrecah.com/api/integrations/kra-portal/webhook"
+  );
+  const [partnerRateLimit, setPartnerRateLimit] = useState("120");
+  const [partnerTotpCode, setPartnerTotpCode] = useState("");
+  const [partnerSubmitting, setPartnerSubmitting] = useState(false);
+  const [issuedCredentials, setIssuedCredentials] = useState<{
+    apiKeyId: string;
+    hmacSecret: string;
+  } | null>(null);
+
   const fetchKraAdminData = useCallback(async () => {
     setLoading(true);
     try {
@@ -80,13 +99,21 @@ export default function IndependentKraAdminDashboard() {
       setAdminUser(authJson.admin);
       setAdminsList(authJson.administrators || []);
 
-      const ovRes = await fetch("/api/kra-admin/overview");
+      const [ovRes, epRes] = await Promise.all([
+        fetch("/api/kra-admin/overview"),
+        fetch("/api/kra-admin/enterprise-partners"),
+      ]);
       if (ovRes.ok) {
         const ovJson = await ovRes.json();
         setOverview(ovJson);
         if (ovJson?.pricing?.ordinaryCustomerPriceKes) {
           setPriceInputKes(String(ovJson.pricing.ordinaryCustomerPriceKes));
         }
+      }
+      if (epRes.ok) {
+        const epJson = await epRes.json();
+        setEnterprisePartners(epJson.partners || []);
+        setEnterpriseAudits(epJson.recentAudits || []);
       }
     } catch {
       setAuthenticated(false);
@@ -247,6 +274,105 @@ export default function IndependentKraAdminDashboard() {
       toast.error(err?.message || "Update failed");
     } finally {
       setSavingPrice(false);
+    }
+  }
+
+  async function handleProvisionPartner(e: React.FormEvent) {
+    e.preventDefault();
+    setPartnerSubmitting(true);
+    setIssuedCredentials(null);
+    try {
+      const res = await fetch("/api/kra-admin/enterprise-partners", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "provision",
+          partnerCode: partnerCodeInput,
+          name: partnerNameInput,
+          portalUrl: partnerPortalUrl,
+          webhookUrl: partnerWebhookUrl,
+          rateLimitPerMin: Number(partnerRateLimit || 120),
+          status: "ACTIVE",
+          totpCode: partnerTotpCode || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.error || "Failed to provision enterprise partner");
+        return;
+      }
+      if (json.issuedCredentials) {
+        setIssuedCredentials(json.issuedCredentials);
+      }
+      setPartnerTotpCode("");
+      toast.success(`Partner ${json.partner?.partnerCode || partnerCodeInput} saved & activated`);
+      await fetchKraAdminData();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to provision enterprise partner");
+    } finally {
+      setPartnerSubmitting(false);
+    }
+  }
+
+  async function handleTogglePartnerStatus(partnerId: string, nextStatus: "ACTIVE" | "SUSPENDED") {
+    setPartnerSubmitting(true);
+    try {
+      const res = await fetch("/api/kra-admin/enterprise-partners", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "toggle_status",
+          partnerId,
+          status: nextStatus,
+          totpCode: partnerTotpCode || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.error || "Failed to update partner status");
+        return;
+      }
+      setPartnerTotpCode("");
+      const whNote = json.webhookResult?.delivered
+        ? " (Webhook synced)"
+        : " (Will sync on partner heartbeat)";
+      toast.success(`Partner status updated to ${nextStatus}${whNote}`);
+      await fetchKraAdminData();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update partner status");
+    } finally {
+      setPartnerSubmitting(false);
+    }
+  }
+
+  async function handleRotatePartnerCredentials(partnerId: string) {
+    setPartnerSubmitting(true);
+    setIssuedCredentials(null);
+    try {
+      const res = await fetch("/api/kra-admin/enterprise-partners", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "rotate_credentials",
+          partnerId,
+          totpCode: partnerTotpCode || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.error || "Failed to rotate partner credentials");
+        return;
+      }
+      if (json.issuedCredentials) {
+        setIssuedCredentials(json.issuedCredentials);
+      }
+      setPartnerTotpCode("");
+      toast.success("Partner API key & HMAC secret rotated (copy now — shown once)");
+      await fetchKraAdminData();
+    } catch (err: any) {
+      toast.error(err?.message || "Key rotation failed");
+    } finally {
+      setPartnerSubmitting(false);
     }
   }
 
@@ -446,6 +572,7 @@ export default function IndependentKraAdminDashboard() {
             { id: "customers", label: "Customers & Cyber Pass", icon: Users },
             { id: "revenue", label: "Revenue & KES 20 Pricing", icon: DollarSign },
             { id: "admin_download", label: "Admin Step-Up Download (TOTP)", icon: KeyRound },
+            { id: "enterprise_api", label: "Enterprise API Links", icon: Link2 },
             { id: "administrators", label: "KRA Administrators", icon: ShieldCheck },
             { id: "email_security", label: "Email & Security Logs", icon: Activity },
           ].map((tab) => {
@@ -842,6 +969,216 @@ export default function IndependentKraAdminDashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: ENTERPRISE API LINKS (PARTNER ACTIVATION CONTROL PLANE) */}
+        {activeTab === "enterprise_api" && (
+          <div className="space-y-6">
+            {issuedCredentials && (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-5 space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-amber-800 dark:text-amber-300">
+                    One-Time Partner API Credentials (Copy to Farmers Enterprise .env Now)
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setIssuedCredentials(null)}
+                    className="text-xs font-semibold underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <pre className="p-3 rounded-lg bg-black/80 text-emerald-300 text-xs font-mono overflow-x-auto">
+{`KRA_PORTAL_API_URL=https://kra.akubrecah.com
+KRA_PORTAL_KEY_ID=${issuedCredentials.apiKeyId}
+KRA_PORTAL_HMAC_SECRET=${issuedCredentials.hmacSecret}`}
+                </pre>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form
+                onSubmit={handleProvisionPartner}
+                className="lg:col-span-5 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3"
+              >
+                <div className="flex items-center gap-2">
+                  <Link2 className="h-4 w-4 text-[#BA1A1A]" />
+                  <h2 className="text-sm font-bold">Register / Update Enterprise API Link</h2>
+                </div>
+                <p className="text-xs text-stone-500 leading-relaxed">
+                  Host and authorize standalone enterprise apps (e.g. Farmers Enterprise repo) to connect to{" "}
+                  <code className="font-mono">kra.akubrecah.com/api/enterprise/v1/*</code> via HMAC-SHA256.
+                </p>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">Partner Code *</label>
+                  <input
+                    required
+                    value={partnerCodeInput}
+                    onChange={(e) => setPartnerCodeInput(e.target.value.toUpperCase())}
+                    className="w-full h-9 px-3 rounded-lg border border-stone-300 dark:border-zinc-700 bg-transparent text-xs font-mono uppercase"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">Organization / App Name *</label>
+                  <input
+                    required
+                    value={partnerNameInput}
+                    onChange={(e) => setPartnerNameInput(e.target.value)}
+                    className="w-full h-9 px-3 rounded-lg border border-stone-300 dark:border-zinc-700 bg-transparent text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">Partner Portal URL</label>
+                  <input
+                    value={partnerPortalUrl}
+                    onChange={(e) => setPartnerPortalUrl(e.target.value)}
+                    placeholder="https://farmers.akubrecah.com"
+                    className="w-full h-9 px-3 rounded-lg border border-stone-300 dark:border-zinc-700 bg-transparent text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">Activation Webhook URL</label>
+                  <input
+                    value={partnerWebhookUrl}
+                    onChange={(e) => setPartnerWebhookUrl(e.target.value)}
+                    placeholder="https://farmers.akubrecah.com/api/integrations/kra-portal/webhook"
+                    className="w-full h-9 px-3 rounded-lg border border-stone-300 dark:border-zinc-700 bg-transparent text-xs font-mono"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold">Rate Limit / min</label>
+                    <input
+                      type="number"
+                      min={10}
+                      max={5000}
+                      value={partnerRateLimit}
+                      onChange={(e) => setPartnerRateLimit(e.target.value)}
+                      className="w-full h-9 px-3 rounded-lg border border-stone-300 dark:border-zinc-700 bg-transparent text-xs font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold">
+                      TOTP Step-Up {adminUser?.totpEnabled ? "*" : "(Optional)"}
+                    </label>
+                    <input
+                      value={partnerTotpCode}
+                      onChange={(e) => setPartnerTotpCode(e.target.value)}
+                      maxLength={6}
+                      placeholder="6-digit TOTP"
+                      className="w-full h-9 px-3 rounded-lg border border-stone-300 dark:border-zinc-700 bg-transparent text-xs font-mono"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={partnerSubmitting}
+                  className="w-full h-9 rounded-lg bg-[#BA1A1A] text-white text-xs font-bold"
+                >
+                  {partnerSubmitting ? "Saving..." : "Provision & Activate Enterprise Link"}
+                </button>
+              </form>
+
+              <div className="lg:col-span-7 space-y-4">
+                <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3">
+                  <h2 className="text-sm font-bold">Linked Enterprise Applications</h2>
+                  {enterprisePartners.length === 0 ? (
+                    <p className="text-xs text-stone-500">
+                      No enterprise partner links provisioned yet. Use the form on the left to issue credentials for Farmers Enterprise.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {enterprisePartners.map((p: any) => {
+                        const isActive = p.status === "ACTIVE";
+                        return (
+                          <div
+                            key={p.id}
+                            className="p-4 rounded-lg border border-stone-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-bold">{p.name}</span>
+                                <span className="px-2 py-0.5 rounded bg-stone-100 dark:bg-zinc-800 font-mono text-[11px]">
+                                  {p.partnerCode}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                                    isActive
+                                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                                      : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                                  }`}
+                                >
+                                  {p.status}
+                                </span>
+                              </div>
+                              <p className="text-[11px] font-mono text-stone-500">
+                                Key ID: {p.apiKeyId} · Limit: {p.rateLimitPerMin}/min · Last Heartbeat:{" "}
+                                {p.lastHeartbeatAt ? new Date(p.lastHeartbeatAt).toLocaleString() : "Never"}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                disabled={partnerSubmitting}
+                                onClick={() =>
+                                  handleTogglePartnerStatus(p.id, isActive ? "SUSPENDED" : "ACTIVE")
+                                }
+                                className={`h-8 px-3 rounded-lg text-xs font-semibold ${
+                                  isActive
+                                    ? "bg-amber-600 text-white"
+                                    : "bg-emerald-700 text-white"
+                                }`}
+                              >
+                                {isActive ? "Deactivate" : "Activate"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={partnerSubmitting}
+                                onClick={() => handleRotatePartnerCredentials(p.id)}
+                                className="h-8 px-3 rounded-lg border border-stone-300 dark:border-zinc-700 text-xs font-semibold"
+                              >
+                                Rotate Keys
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+                  <h2 className="text-sm font-bold mb-3">Partner M2M API Audit Log (Masked)</h2>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-stone-200 dark:border-zinc-800 text-stone-500">
+                          <th className="py-2 pr-3">Partner</th>
+                          <th className="py-2 pr-3">Action</th>
+                          <th className="py-2 pr-3">Target</th>
+                          <th className="py-2 pr-3">Outcome</th>
+                          <th className="py-2">Time</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
+                        {enterpriseAudits.map((a: any) => (
+                          <tr key={a.id}>
+                            <td className="py-2 pr-3 font-mono">{a.partner?.partnerCode || "—"}</td>
+                            <td className="py-2 pr-3 font-mono">{a.action}</td>
+                            <td className="py-2 pr-3 font-mono">{a.maskedTarget || "—"}</td>
+                            <td className="py-2 pr-3 font-bold">{a.outcome}</td>
+                            <td className="py-2 text-stone-400">
+                              {a.createdAt ? new Date(a.createdAt).toLocaleString() : "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
