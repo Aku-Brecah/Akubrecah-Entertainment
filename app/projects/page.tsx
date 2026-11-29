@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 import { getPublishedProjects } from '@/lib/cms';
 import { ProjectsExplorer } from '@/components/projects-explorer';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { ShieldCheck, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BreadcrumbSchema } from '@/components/seo/site-schema';
 
@@ -57,7 +57,7 @@ export default async function ProjectsPage() {
           </nav>
           <div className="max-w-5xl space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/25 text-xs font-black text-primary uppercase tracking-widest shadow-xs">
-              <Sparkles className="w-3.5 h-3.5" />
+              <ShieldCheck className="w-3.5 h-3.5" />
               Verified Production Architectures
             </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-on-surface tracking-tight leading-tight">
@@ -81,7 +81,7 @@ export default async function ProjectsPage() {
         <div className="p-8 sm:p-12 rounded-3xl bg-[#111315] text-white border border-stone-800 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-stone-700 bg-stone-900/80 mb-1">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-primary" />
               <span className="text-xs font-semibold text-stone-300 uppercase tracking-wider">Direct Engineering Consultation</span>
             </div>
             <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">

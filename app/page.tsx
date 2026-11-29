@@ -8,7 +8,6 @@ import {
   Shield,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Terminal,
   Wallet,
   Zap,
@@ -113,7 +112,7 @@ export default async function Home() {
           {/* Left: Text & Action Center */}
           <div className="flex-1 space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-outline-variant/70 bg-surface-container-low">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-primary" />
               <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
                 Full-Cycle Software Engineering · GovTech · Cloud
               </span>
@@ -238,7 +237,7 @@ export default async function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-bold uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
+                <ShieldCheck className="h-3.5 w-3.5" />
                 Live Production Platform · GovTech Flagship
               </div>
               <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-on-surface tracking-tight">

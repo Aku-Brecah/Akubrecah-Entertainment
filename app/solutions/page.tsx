@@ -4,9 +4,9 @@ import {
   CheckCircle2,
   CreditCard,
   Landmark,
+  Layers,
   Lock,
   ShieldCheck,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -129,7 +129,7 @@ const solutionCards = [
     id: "media",
     anchorAlias: "saas",
     categoryPill: "SAAS PRODUCT ENGINEERING & MEDIA AI",
-    icon: Sparkles,
+    icon: Layers,
     title: "SaaS Automation & Intelligent Video Localization",
     description:
       "Automated cloud and SaaS processing pipelines orchestrating audio transcription, English/Swahili localization, subtitle burning, and multi-format media streaming.",
@@ -175,7 +175,7 @@ export default function SolutionsPage() {
           <div className="max-w-4xl space-y-4">
             {/* Institutional Pill Badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface-container rounded-full border border-outline-variant">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-primary" />
               <span className="text-[10px] sm:text-xs font-bold text-on-surface-variant uppercase tracking-wider">
                 ENGINEERED FOR SOVEREIGN SCALE &amp; MISSION-CRITICAL UPTIME
               </span>

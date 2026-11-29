@@ -1,7 +1,7 @@
 import React from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Cpu, Sparkles, ArrowRight, ShieldCheck, Zap, Layers, MessageSquare } from "lucide-react"
+import { Cpu, ArrowRight, ShieldCheck, Zap, Layers, MessageSquare } from "lucide-react"
 import { BreadcrumbSchema } from "@/components/seo/site-schema"
 import { ProjectEstimator } from "@/components/interactive/project-estimator"
 import { Button } from "@/components/ui/button"

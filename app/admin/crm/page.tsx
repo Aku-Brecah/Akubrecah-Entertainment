@@ -377,19 +377,20 @@ export default function BusinessCrmAdminPage() {
             </button>
           </form>
 
-          <div className="lg:col-span-8 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+          <div className="lg:col-span-8 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5">
             <h2 className="text-sm font-bold mb-3">Customer Directory</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-stone-200 dark:border-zinc-800 text-stone-500">
-                    <th className="py-2 pr-3">Code</th>
-                    <th className="py-2 pr-3">Name / Company</th>
-                    <th className="py-2 pr-3">Category</th>
-                    <th className="py-2 pr-3">Contact</th>
-                    <th className="py-2">Status</th>
-                  </tr>
-                </thead>
+            <div className="overflow-hidden rounded-2xl border border-outline-variant">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-separate border-spacing-0">
+                  <thead>
+                    <tr className="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
+                      <th className="py-3 px-3">Code</th>
+                      <th className="py-3 px-3">Name / Company</th>
+                      <th className="py-3 px-3">Category</th>
+                      <th className="py-3 px-3">Contact</th>
+                      <th className="py-3 px-3">Status</th>
+                    </tr>
+                  </thead>
                 <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
                   {(data?.customers || []).length === 0 ? (
                     <tr>
@@ -417,6 +418,7 @@ export default function BusinessCrmAdminPage() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         </div>
@@ -489,18 +491,19 @@ export default function BusinessCrmAdminPage() {
             </button>
           </form>
 
-          <div className="lg:col-span-8 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+          <div className="lg:col-span-8 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5">
             <h2 className="text-sm font-bold mb-3">Sales &amp; Lead Generation Pipeline</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-stone-200 dark:border-zinc-800 text-stone-500">
-                    <th className="py-2 pr-3">Prospect</th>
-                    <th className="py-2 pr-3">Service Vertical</th>
-                    <th className="py-2 pr-3">Stage</th>
-                    <th className="py-2">Est. Value</th>
-                  </tr>
-                </thead>
+            <div className="overflow-hidden rounded-2xl border border-outline-variant">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-separate border-spacing-0">
+                  <thead>
+                    <tr className="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
+                      <th className="py-3 px-3">Prospect</th>
+                      <th className="py-3 px-3">Service Vertical</th>
+                      <th className="py-3 px-3">Stage</th>
+                      <th className="py-3 px-3">Est. Value</th>
+                    </tr>
+                  </thead>
                 <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
                   {(data?.leads || []).length === 0 ? (
                     <tr>
@@ -524,6 +527,7 @@ export default function BusinessCrmAdminPage() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         </div>
@@ -630,20 +634,21 @@ export default function BusinessCrmAdminPage() {
             </button>
           </form>
 
-          <div className="lg:col-span-8 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+          <div className="lg:col-span-8 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5">
             <h2 className="text-sm font-bold mb-3 capitalize">{activeTab} Ledger</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-stone-200 dark:border-zinc-800 text-stone-500">
-                    <th className="py-2 pr-3">Reference</th>
-                    <th className="py-2 pr-3">Customer</th>
-                    <th className="py-2 pr-3">Subtotal</th>
-                    <th className="py-2 pr-3">VAT (16%)</th>
-                    <th className="py-2 pr-3">Total (KES)</th>
-                    <th className="py-2">Status</th>
-                  </tr>
-                </thead>
+            <div className="overflow-hidden rounded-2xl border border-outline-variant">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-separate border-spacing-0">
+                  <thead>
+                    <tr className="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
+                      <th className="py-3 px-3">Reference</th>
+                      <th className="py-3 px-3">Customer</th>
+                      <th className="py-3 px-3">Subtotal</th>
+                      <th className="py-3 px-3">VAT (16%)</th>
+                      <th className="py-3 px-3">Total (KES)</th>
+                      <th className="py-3 px-3">Status</th>
+                    </tr>
+                  </thead>
                 <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
                   {(data?.[activeTab] || []).length === 0 ? (
                     <tr>
@@ -667,6 +672,7 @@ export default function BusinessCrmAdminPage() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         </div>
@@ -816,18 +822,19 @@ export default function BusinessCrmAdminPage() {
             )}
           </form>
 
-          <div className="lg:col-span-7 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+          <div className="lg:col-span-7 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5">
             <h2 className="text-sm font-bold mb-3">Business Staff Roster &amp; RBAC</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-stone-200 dark:border-zinc-800 text-stone-500">
-                    <th className="py-2 pr-3">Name</th>
-                    <th className="py-2 pr-3">Email</th>
-                    <th className="py-2 pr-3">Role</th>
-                    <th className="py-2">MFA</th>
-                  </tr>
-                </thead>
+            <div className="overflow-hidden rounded-2xl border border-outline-variant">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-separate border-spacing-0">
+                  <thead>
+                    <tr className="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
+                      <th className="py-3 px-3">Name</th>
+                      <th className="py-3 px-3">Email</th>
+                      <th className="py-3 px-3">Role</th>
+                      <th className="py-3 px-3">MFA</th>
+                    </tr>
+                  </thead>
                 <tbody className="divide-y divide-stone-100 dark:divide-zinc-800">
                   {(staffData?.staff || []).length === 0 ? (
                     <tr>
@@ -847,6 +854,7 @@ export default function BusinessCrmAdminPage() {
                   )}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         </div>

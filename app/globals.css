@@ -370,12 +370,15 @@
 }
 .markdown-reader table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   margin: 1.5rem 0;
   border-radius: 1rem;
   overflow: hidden;
   border: 1px solid var(--outline-variant);
+  background-color: var(--surface-container-lowest);
   display: block;
+  overflow-x: auto;
 }
 @media (min-width: 640px) {
   .markdown-reader table {
@@ -393,11 +396,26 @@
   color: var(--on-surface);
   border-bottom: 1px solid var(--outline-variant);
 }
+.markdown-reader thead tr:first-child th:first-child {
+  border-top-left-radius: calc(1rem - 1px);
+}
+.markdown-reader thead tr:first-child th:last-child {
+  border-top-right-radius: calc(1rem - 1px);
+}
 .markdown-reader td {
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   color: var(--on-surface-variant);
   border-bottom: 1px solid var(--outline-variant);
+}
+.markdown-reader tbody tr:last-child td {
+  border-bottom: none;
+}
+.markdown-reader tbody tr:last-child td:first-child {
+  border-bottom-left-radius: calc(1rem - 1px);
+}
+.markdown-reader tbody tr:last-child td:last-child {
+  border-bottom-right-radius: calc(1rem - 1px);
 }
 .markdown-reader tr:nth-child(even) td {
   background-color: rgba(0, 0, 0, 0.02);
@@ -472,24 +490,4 @@
 .markdown-reader .alert-warning {
   border-color: rgba(239, 68, 68, 0.3);
   background-color: rgba(239, 68, 68, 0.05);
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   Clerk Development Mode & Watermark Badge Suppression
-   ───────────────────────────────────────────────────────────────────────────── */
-.cl-development-badge,
-.clerk-watermark,
-[data-localization-key="developmentMode"],
-[data-localization-key="badge__developmentMode"],
-div[class*="cl-internal"][class*="badge"],
-div[class*="clerk-internal"][class*="badge"],
-div[class*="cl-internal-b3fm6y"],
-div[class*="clerk-internal-b3fm6y"] {
-  display: none !important;
-  visibility: hidden !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  height: 0 !important;
-  width: 0 !important;
-  overflow: hidden !important;
 }

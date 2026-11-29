@@ -6,7 +6,7 @@ import { getAllGithubRepos, getRepoReadme } from '@/lib/github';
 import { 
   ArrowLeft, ExternalLink, CheckCircle2, ShieldCheck, 
   Code2, Layers, Cpu, ArrowRight, Star, BookOpen, 
-  Terminal, Sparkles, FolderGit2
+  Terminal, FolderGit2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MarkdownContent } from '@/components/markdown-content';
@@ -199,7 +199,7 @@ export default async function ProjectDetailPage({ params }: Props) {
               Operational Status
             </span>
             <div className="text-xl sm:text-2xl font-black text-on-surface mt-1 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-emerald-500" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
               <span className="text-emerald-600 dark:text-emerald-400">Live Production</span>
             </div>
           </div>

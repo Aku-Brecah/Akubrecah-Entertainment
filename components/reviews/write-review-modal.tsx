@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
-import { Star, CheckCircle2, MessageSquarePlus, Sparkles, X } from "lucide-react"
+import { Star, CheckCircle2, MessageSquarePlus, X } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -88,7 +88,7 @@ export function WriteReviewModal({ onReviewSubmitted }: WriteReviewModalProps) {
       <DialogContent className="max-w-md sm:max-w-lg p-6 rounded-3xl bg-surface dark:bg-slate-900 border border-outline-variant shadow-2xl">
         <DialogHeader className="space-y-1.5 text-left">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-bold w-fit">
-            <Sparkles className="w-3.5 h-3.5" />
+            <MessageSquarePlus className="w-3.5 h-3.5" />
             <span>Community Feedback</span>
           </div>
           <DialogTitle className="text-xl sm:text-2xl font-black text-on-surface tracking-tight">

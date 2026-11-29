@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { getPublishedArticles } from '@/lib/cms';
-import { BookOpen, Clock, ArrowRight, Tag, Sparkles, Calendar } from 'lucide-react';
+import { BookOpen, Clock, ArrowRight, Tag, Calendar } from 'lucide-react';
 import { BreadcrumbSchema } from '@/components/seo/site-schema';
 
 export const dynamic = 'force-dynamic';

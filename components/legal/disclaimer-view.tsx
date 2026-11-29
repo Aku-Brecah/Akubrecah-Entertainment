@@ -624,8 +624,9 @@ export function DisclaimerView() {
               For complete transparency, below is the official directory of government portals where tax and identity
               services can be accessed directly from the Republic of Kenya:
             </p>
-            <div className="overflow-x-auto rounded-xl border border-outline-variant">
-              <table className="w-full text-left text-xs">
+            <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-separate border-spacing-0">
                 <thead className="bg-surface-container text-[11px] uppercase font-semibold tracking-wider text-on-surface-variant border-b border-outline-variant">
                   <tr>
                     <th className="p-3">Portal Name</th>
@@ -659,6 +660,7 @@ export function DisclaimerView() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </article>
 

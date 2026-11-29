@@ -250,17 +250,18 @@ export default function BusinessStaffManagementPage() {
             </select>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-outline-variant text-on-surface-variant">
-                  <th className="py-2 pr-3">Staff Member</th>
-                  <th className="py-2 pr-3">Role</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">Last Login</th>
-                  <th className="py-2 text-right">Action</th>
-                </tr>
-              </thead>
+          <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-separate border-spacing-0">
+                <thead>
+                  <tr className="bg-surface-container-low border-b border-outline-variant text-on-surface-variant">
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Staff Member</th>
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Role</th>
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Status</th>
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px]">Last Login</th>
+                    <th className="py-3 px-4 font-bold uppercase tracking-wider text-[11px] text-right">Action</th>
+                  </tr>
+                </thead>
               <tbody className="divide-y divide-outline-variant/60">
                 {loading ? (
                   <tr>
@@ -313,6 +314,7 @@ export default function BusinessStaffManagementPage() {
                 )}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       </div>

@@ -8,7 +8,6 @@ import {
   ShieldCheck, 
   ExternalLink,
   MessageSquare,
-  Sparkles,
   MapPin,
   RefreshCw
 } from "lucide-react"
