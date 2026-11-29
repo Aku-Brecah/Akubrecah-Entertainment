@@ -2,7 +2,7 @@ import Link from "next/link"
 import type { JSX } from "react"
 import { Logo } from "@/components/logo"
 import { GooglePreferredSourceButton } from "@/components/google-preferred-source-button"
-import { Mail, MapPin } from "lucide-react"
+import { Mail, MapPin, Phone } from "lucide-react"
 
 export function SiteFooter(): JSX.Element {
   const currentYear = new Date().getFullYear()
@@ -12,7 +12,7 @@ export function SiteFooter(): JSX.Element {
     { label: "Privacy Policy", href: "/legal/privacy", external: false },
     { label: "Disclaimer", href: "/legal/disclaimer", external: false },
     { label: "Legal & Compliance", href: "/legal", external: false },
-    { label: "Retrieve Certificate", href: "/retrieval-portal", external: false },
+    { label: "Retrieve Certificate", href: "https://kra.akubrecah.com", external: true },
     { label: "Official iTax Portal", href: "https://itax.kra.go.ke", external: true },
     { label: "Support Desk", href: "/contact", external: false },
   ]
@@ -38,10 +38,14 @@ export function SiteFooter(): JSX.Element {
                 <MapPin className="h-3.5 w-3.5 text-primary" />
                 Nairobi, Kenya
               </span>
-              <span className="flex items-center gap-1.5">
+              <a href="mailto:engineering@akubrecah.com" className="flex items-center gap-1.5 hover:text-primary transition-colors">
                 <Mail className="h-3.5 w-3.5 text-primary" />
                 engineering@akubrecah.com
-              </span>
+              </a>
+              <a href="tel:+254791497858" className="flex items-center gap-1.5 hover:text-primary transition-colors">
+                <Phone className="h-3.5 w-3.5 text-primary" />
+                +254 791 497 858
+              </a>
             </div>
 
             <div className="pt-1">
@@ -98,9 +102,14 @@ export function SiteFooter(): JSX.Element {
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard" className="hover:text-primary transition-colors block">
-                  Client &amp; Engineering Console
-                </Link>
+                <a
+                  href="https://kra.akubrecah.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-primary transition-colors block"
+                >
+                  KRA Certificate Retrieval Portal
+                </a>
               </li>
               <li>
                 <Link href="/services#cloud" className="hover:text-primary transition-colors block">

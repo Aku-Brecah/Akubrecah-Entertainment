@@ -1,24 +1,24 @@
+import crypto from 'crypto';
+import { NextRequest } from 'next/server';
 import { log } from '@/lib/monitoring/logger';
-import { auth, clerkClient } from "@clerk/nextjs/server";
-import { NextRequest } from "next/server";
-import { verifyAdminMagicToken } from "./magic-token";
+import prisma from '@/lib/prisma';
 import {
   PORTAL_COOKIE_NAMES,
+  hashPassword,
   verifyScopedSessionToken,
   hashOpaqueToken,
-} from "@/lib/security/independent-auth";
-import prisma from "@/lib/prisma";
+} from '@/lib/security/independent-auth';
 
 export type BusinessAdminRole =
-  | "Platform Owner"
-  | "Main Super Administrator"
-  | "Business Administrator"
-  | "Sales Manager"
-  | "Content Editor"
-  | "Customer Support"
-  | "Finance Officer"
-  | "Super Admin"
-  | "Admin";
+  | 'Platform Owner'
+  | 'Main Super Administrator'
+  | 'Business Administrator'
+  | 'Sales Manager'
+  | 'Content Editor'
+  | 'Customer Support'
+  | 'Finance Officer'
+  | 'Super Admin'
+  | 'Admin';
 
 export interface AdminCaller {
   userId: string;
@@ -26,50 +26,31 @@ export interface AdminCaller {
   role: BusinessAdminRole | string;
   fullName?: string;
   permissions?: string[];
-  scope?: "business_admin";
+  scope?: 'business_admin';
 }
 
-/**
- * Universal Admin Authentication Verifier
- * Supports:
- * 1. Master PIN header (x-admin-pin) — value MUST come from ADMIN_BOT_PIN env
- * 2. Service secret (x-service-secret) — value MUST come from env
- * 3. WhatsApp / Passcode magic cookie (admin_magic_auth)
- * 4. Clerk session (Super Admin email / role metadata)
- *
- * Security notes:
- * - Secrets are accepted via headers ONLY (never query parameters — they leak
- *   into access logs, browser history and referrers).
- * - No hardcoded fallback secrets: if the env vars are unset, auth fails closed.
- * - Comparisons are timing-safe.
- */
-import crypto from 'crypto';
-
 /** Constant-time string comparison (safe for secrets of differing length). */
-function safeCompare(a: string, b: string): boolean {
+export function safeCompare(a: string, b: string): boolean {
   const bufA = Buffer.from(String(a));
   const bufB = Buffer.from(String(b));
   if (bufA.length !== bufB.length) {
-    // Still burn comparable time before returning false.
     crypto.timingSafeEqual(bufA, bufA);
     return false;
   }
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export { safeCompare };
-
 export function isSuperAdminCaller(admin: AdminCaller | null | undefined): boolean {
   if (!admin) return false;
   return (
-    admin.role === "Super Admin" ||
-    admin.role === "Platform Owner" ||
-    admin.role === "Main Super Administrator"
+    admin.role === 'Super Admin' ||
+    admin.role === 'Platform Owner' ||
+    admin.role === 'Main Super Administrator'
   );
 }
 
 const MAX_FAILED_ADMIN_ATTEMPTS = 5;
-const ADMIN_LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
+const ADMIN_LOCKOUT_MS = 15 * 60 * 1000;
 
 interface AdminAttemptEntry {
   failures: number;
@@ -79,10 +60,10 @@ interface AdminAttemptEntry {
 const failedAdminAuthByIp = new Map<string, AdminAttemptEntry>();
 
 function getRequestIpKey(req: NextRequest): string {
-  const cf = req.headers.get("cf-connecting-ip");
-  const realIp = req.headers.get("x-real-ip");
-  const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (cf || realIp || xff || "unknown").trim();
+  const cf = req.headers.get('cf-connecting-ip');
+  const realIp = req.headers.get('x-real-ip');
+  const xff = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return (cf || realIp || xff || 'unknown').trim();
 }
 
 export function isIpLockedOutFromAdminAuth(ipKey: string, now = Date.now()): boolean {
@@ -110,130 +91,143 @@ export function resetAdminAuthLockoutForTests(): void {
   failedAdminAuthByIp.clear();
 }
 
+/**
+ * Provisions the initial Platform Owner automatically if zero BusinessStaffUser
+ * records exist and BUSINESS_ADMIN_BOOTSTRAP_EMAIL + BUSINESS_ADMIN_BOOTSTRAP_PASSWORD
+ * (min 8 chars) are provided in the environment.
+ */
+export async function ensureBootstrapBusinessOwner(): Promise<boolean> {
+  const bootstrapEmail = (process.env.BUSINESS_ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+  const bootstrapPassword = process.env.BUSINESS_ADMIN_BOOTSTRAP_PASSWORD || '';
+  if (!bootstrapEmail || bootstrapPassword.length < 8) {
+    return false;
+  }
+
+  try {
+    const db = prisma as any;
+    if (typeof db.businessStaffUser?.count !== 'function') return false;
+    const existingCount = await db.businessStaffUser.count();
+    if (existingCount > 0) return false;
+
+    await db.businessStaffUser.create({
+      data: {
+        id: crypto.randomUUID(),
+        email: bootstrapEmail,
+        fullName: process.env.BUSINESS_ADMIN_BOOTSTRAP_NAME || 'Platform Owner',
+        passwordHash: hashPassword(bootstrapPassword),
+        role: 'Platform Owner',
+        permissions: ['*'],
+        totpEnabled: false,
+        isActive: true,
+      },
+    });
+    log.info('[ensureBootstrapBusinessOwner] Provisioned initial Platform Owner account.');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Verifies an independent Main Business Admin caller (`admin.akubrecah.com` / `/admin`).
+ * Supports:
+ * 1. First-party scoped session cookie (`akubrecah_biz_admin_session`)
+ * 2. Timing-safe automation headers (`x-admin-pin`, `x-service-secret`, or `Authorization: Bearer ...`)
+ */
 export async function verifyAdminCaller(req?: NextRequest): Promise<AdminCaller | null> {
-  // 1. Check direct PIN header (no query params — headers only)
-  if (req) {
-    const ipKey = getRequestIpKey(req);
-    if (isIpLockedOutFromAdminAuth(ipKey)) {
-      log.warn("[verifyAdminCaller] Blocked admin auth attempt from locked-out IP", { ipKey });
-      return null;
-    }
+  if (!req) return null;
 
-    let attemptedHeaderOrCookieCred = false;
+  const ipKey = getRequestIpKey(req);
+  if (isIpLockedOutFromAdminAuth(ipKey)) {
+    log.warn('[verifyAdminCaller] Blocked admin auth attempt from locked-out IP', { ipKey });
+    return null;
+  }
 
-    const providedPin = req.headers.get("x-admin-pin");
-    const expectedPin = process.env.ADMIN_BOT_PIN || "";
-    if (providedPin) {
-      attemptedHeaderOrCookieCred = true;
-      if (expectedPin && safeCompare(providedPin, expectedPin)) {
-        clearFailedAdminAuthAttempts(ipKey);
-        return { userId: "admin_pin_user", email: "admin@akubrecah.co.ke", role: "Super Admin" };
-      }
-    }
+  let attemptedHeaderOrCookieCred = false;
 
-    // 2. Check service secret (headers only, env-configured, timing-safe)
-    // SECURITY: only the dedicated webhook secret may act as a service
-    // credential. EVOLUTION_API_KEY is a low-trust integration key and must
-    // never grant Super Admin access to the site.
-    const serviceSecret = req.headers.get("x-service-secret");
-    const expectedServiceSecret = process.env.EVOLUTION_WEBHOOK_SECRET || "";
-    if (serviceSecret) {
-      attemptedHeaderOrCookieCred = true;
-      if (expectedServiceSecret && safeCompare(serviceSecret, expectedServiceSecret)) {
-        clearFailedAdminAuthAttempts(ipKey);
-        return { userId: "service_admin", email: "admin@akubrecah.co.ke", role: "Super Admin" };
-      }
-    }
-
-    // 3. Check WhatsApp / Passcode Magic Cookie
-    const magicCookie = req.cookies.get("admin_magic_auth")?.value;
-    if (magicCookie) {
-      attemptedHeaderOrCookieCred = true;
-      const verified = verifyAdminMagicToken(magicCookie);
-      if (verified) {
-        clearFailedAdminAuthAttempts(ipKey);
-        return { userId: "wa_admin_" + verified.phone, email: "admin@akubrecah.co.ke", role: "Super Admin" };
-      }
-    }
-
-    // 3b. Check Independent Product A Business Admin Scoped Session Cookie (akubrecah_biz_admin_session)
-    const bizSessionCookie = req.cookies.get(PORTAL_COOKIE_NAMES.business_admin)?.value;
-    if (bizSessionCookie) {
-      attemptedHeaderOrCookieCred = true;
-      const verifiedSession = verifyScopedSessionToken(bizSessionCookie, "business_admin");
-      if (verifiedSession) {
-        try {
-          const db = prisma as any;
-          const tokenHash = hashOpaqueToken(bizSessionCookie);
-          const dbSession = await db.businessSession?.findUnique({
-            where: { tokenHash },
-            include: { staffUser: true },
-          });
-          if (dbSession) {
-            if (
-              !dbSession.revokedAt &&
-              new Date(dbSession.expiresAt).getTime() > Date.now() &&
-              dbSession.staffUser?.isActive
-            ) {
-              clearFailedAdminAuthAttempts(ipKey);
-              return {
-                userId: dbSession.staffUser.id,
-                email: dbSession.staffUser.email,
-                fullName: dbSession.staffUser.fullName,
-                role: dbSession.staffUser.role,
-                permissions: dbSession.staffUser.permissions || [],
-                scope: "business_admin",
-              };
-            }
-            recordFailedAdminAuthAttempt(ipKey);
-            return null;
-          }
-        } catch {
-          // Stateless session fallback when DB is mocked/offline in unit tests
-        }
-        clearFailedAdminAuthAttempts(ipKey);
-        return {
-          userId: verifiedSession.userId,
-          email: verifiedSession.email,
-          role: verifiedSession.role,
-          scope: "business_admin",
-        };
-      }
-    }
-
-    if (attemptedHeaderOrCookieCred) {
-      recordFailedAdminAuthAttempt(ipKey);
+  // 1. Direct operational PIN header (env-configured, timing-safe)
+  const providedPin = req.headers.get('x-admin-pin');
+  const expectedPin = process.env.BUSINESS_ADMIN_PIN || process.env.ADMIN_BOT_PIN || '';
+  if (providedPin) {
+    attemptedHeaderOrCookieCred = true;
+    if (expectedPin && safeCompare(providedPin, expectedPin)) {
+      clearFailedAdminAuthAttempts(ipKey);
+      return {
+        userId: 'business_admin_pin',
+        email: 'admin@akubrecah.com',
+        role: 'Super Admin',
+        scope: 'business_admin',
+      };
     }
   }
 
-  // 4. Check Clerk authentication
-  try {
-    const { userId } = await auth();
-    if (userId) {
-      const client = await clerkClient();
-      const currentUser = await client.users.getUser(userId);
-      const email = currentUser.primaryEmailAddress?.emailAddress?.toLowerCase() || "";
-      // SECURITY: no default role. A user without explicit role metadata is a
-      // normal taxpayer and must never be granted admin access.
-      const role = (currentUser.publicMetadata?.role as string) || "";
-      const configAdminEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
-      const configPublicAdminEmail = (process.env.NEXT_PUBLIC_SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
-
-      const isConfiguredSuperAdmin =
-        Boolean(email) &&
-        ((Boolean(configAdminEmail) && email === configAdminEmail) ||
-          (Boolean(configPublicAdminEmail) && email === configPublicAdminEmail));
-
-      if (isConfiguredSuperAdmin || role === "Super Admin" || role === "Admin") {
-        return {
-          userId,
-          email: email || "admin@akubrecah.co.ke",
-          role: isConfiguredSuperAdmin ? "Super Admin" : role,
-        };
-      }
+  // 2. Service secret / Bearer secret (env-configured, timing-safe)
+  const serviceSecret = req.headers.get('x-service-secret');
+  const bearerHeader = req.headers.get('authorization');
+  const bearerToken = bearerHeader?.startsWith('Bearer ') ? bearerHeader.slice(7).trim() : '';
+  const expectedServiceSecret = process.env.BUSINESS_ADMIN_SERVICE_SECRET || '';
+  if (serviceSecret || bearerToken) {
+    attemptedHeaderOrCookieCred = true;
+    const candidate = serviceSecret || bearerToken;
+    if (expectedServiceSecret && candidate && safeCompare(candidate, expectedServiceSecret)) {
+      clearFailedAdminAuthAttempts(ipKey);
+      return {
+        userId: 'business_service_admin',
+        email: 'ops@akubrecah.com',
+        role: 'Main Super Administrator',
+        scope: 'business_admin',
+      };
     }
-  } catch (err: any) {
-    log.error("[verifyAdminCaller] Clerk check error:", err?.message);
+  }
+
+  // 3. First-Party Business Admin Session Cookie (akubrecah_biz_admin_session)
+  const bizSessionCookie = req.cookies.get(PORTAL_COOKIE_NAMES.business_admin)?.value;
+  if (bizSessionCookie) {
+    attemptedHeaderOrCookieCred = true;
+    const verifiedSession = verifyScopedSessionToken(bizSessionCookie, 'business_admin');
+    if (verifiedSession) {
+      try {
+        const db = prisma as any;
+        const tokenHash = hashOpaqueToken(bizSessionCookie);
+        const dbSession = await db.businessSession?.findUnique({
+          where: { tokenHash },
+          include: { staffUser: true },
+        });
+        if (dbSession) {
+          if (
+            !dbSession.revokedAt &&
+            new Date(dbSession.expiresAt).getTime() > Date.now() &&
+            dbSession.staffUser?.isActive
+          ) {
+            clearFailedAdminAuthAttempts(ipKey);
+            return {
+              userId: dbSession.staffUser.id,
+              email: dbSession.staffUser.email,
+              fullName: dbSession.staffUser.fullName,
+              role: dbSession.staffUser.role,
+              permissions: dbSession.staffUser.permissions || [],
+              scope: 'business_admin',
+            };
+          }
+          recordFailedAdminAuthAttempt(ipKey);
+          return null;
+        }
+      } catch {
+        // Stateless session fallback when DB is mocked/offline in isolated unit tests
+      }
+
+      clearFailedAdminAuthAttempts(ipKey);
+      return {
+        userId: verifiedSession.userId,
+        email: verifiedSession.email,
+        role: verifiedSession.role,
+        scope: 'business_admin',
+      };
+    }
+  }
+
+  if (attemptedHeaderOrCookieCred) {
+    recordFailedAdminAuthAttempt(ipKey);
   }
 
   return null;

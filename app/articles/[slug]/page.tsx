@@ -203,7 +203,7 @@ export default async function ArticleDetailPage({ params }: Props) {
           </div>
           <div className="flex flex-wrap gap-2.5 shrink-0">
             <Link
-              href="/retrieval-portal"
+              href="https://kra.akubrecah.com"
               className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors"
             >
               KRA Retrieval Portal

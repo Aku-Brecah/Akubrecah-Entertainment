@@ -15,10 +15,8 @@ export default function AdminSettingsPage() {
     officeLocation: "Nairobi, Kenya — East Africa Tech Hub",
     heroHeadline: "Engineering Digital Products That Scale",
     heroSubtitle: "Full-cycle software engineering — from concept to production. Web platforms, native mobile apps, cloud infrastructure, and mission-critical automated systems.",
-    whatsappBotNumber: "254791497858",
     githubUrl: "https://github.com/Akubrecah",
     linkedinUrl: "https://linkedin.com/company/akubrecah",
-    kraRetrievalPrice: "20",
     engineeringAvailability: "Open for New Projects",
     googlePlaceId: "",
     googleWriteReviewUrl: "",
@@ -226,37 +224,14 @@ export default function AdminSettingsPage() {
             </div>
           </div>
 
-          {/* Card: External Integrations & Bot */}
+          {/* Card: Social & Developer Links */}
           <div className="p-6 sm:p-7 rounded-xl bg-surface-container border border-outline-variant space-y-4 shadow-soft">
             <div className="flex items-center gap-2.5 text-primary border-b border-outline-variant/60 pb-3">
               <Shield className="w-4 h-4" />
-              <h2 className="text-sm font-bold uppercase tracking-wider text-on-surface">Automation &amp; Social Integrations</h2>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-on-surface">Social &amp; Engineering Links</h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-1.5">
-                <label className="font-bold text-on-surface">Super Admin WhatsApp Bot Recipient</label>
-                <input
-                  type="text"
-                  name="whatsappBotNumber"
-                  value={settings.whatsappBotNumber}
-                  onChange={handleChange}
-                  placeholder="254791497858"
-                  className="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface font-mono focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-bold text-on-surface">KRA Retrieval Price (KES)</label>
-                <input
-                  type="number"
-                  name="kraRetrievalPrice"
-                  value={settings.kraRetrievalPrice}
-                  onChange={handleChange}
-                  className="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface font-mono focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
               <div className="space-y-1.5">
                 <label className="font-bold text-on-surface">GitHub URL</label>
                 <input

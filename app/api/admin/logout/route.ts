@@ -1,48 +1,51 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import {
+  PORTAL_COOKIE_NAMES,
+  hashOpaqueToken,
+} from '@/lib/security/independent-auth';
 
 export async function POST(req: NextRequest) {
-  const host = req.headers.get("host") || "";
-  const isProdDomain = host.includes("akubrecah.com");
-  const cookieDomain = process.env.NODE_ENV === "production" && isProdDomain ? ".akubrecah.com" : undefined;
+  const token = req.cookies.get(PORTAL_COOKIE_NAMES.business_admin)?.value;
+  if (token) {
+    try {
+      const db = prisma as any;
+      await db.businessSession?.updateMany({
+        where: { tokenHash: hashOpaqueToken(token), revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    } catch {
+      // Non-fatal if session row unavailable or DB mocked
+    }
+  }
+
+  const host = req.headers.get('host') || '';
+  const isProdDomain = host.includes('akubrecah.com');
+  const cookieDomain =
+    process.env.NODE_ENV === 'production' && isProdDomain ? '.akubrecah.com' : undefined;
 
   const response = NextResponse.json({
     success: true,
-    message: "Admin session cleared successfully.",
+    message: 'Business Admin session cleared successfully.',
   });
 
-  // Clear cookies on default host
-  response.cookies.delete("admin_magic_auth");
-  response.cookies.delete("admin_magic_client");
-
-  // Explicitly expire on root path with maxAge: 0
-  response.cookies.set("admin_magic_auth", "", {
-    path: "/",
+  response.cookies.set(PORTAL_COOKIE_NAMES.business_admin, '', {
+    path: '/',
     maxAge: 0,
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
   });
 
-  response.cookies.set("admin_magic_client", "", {
-    path: "/",
-    maxAge: 0,
-    httpOnly: false,
-    secure: process.env.NODE_ENV === "production",
-  });
-
-  // Also clear parent domain cookies if in production domain
+  // Clear legacy magic-login cookies if any remain on client browsers
+  response.cookies.delete('admin_magic_auth');
+  response.cookies.delete('admin_magic_client');
   if (cookieDomain) {
-    response.cookies.set("admin_magic_auth", "", {
+    response.cookies.set('admin_magic_auth', '', {
       domain: cookieDomain,
-      path: "/",
+      path: '/',
       maxAge: 0,
       httpOnly: true,
-      secure: true,
-    });
-    response.cookies.set("admin_magic_client", "", {
-      domain: cookieDomain,
-      path: "/",
-      maxAge: 0,
-      httpOnly: false,
       secure: true,
     });
   }
@@ -52,7 +55,7 @@ export async function POST(req: NextRequest) {
 
 export async function GET() {
   return NextResponse.json(
-    { success: false, error: "Method Not Allowed. Use POST to sign out." },
-    { status: 405, headers: { Allow: "POST" } }
+    { success: false, error: 'Method Not Allowed. Use POST to sign out.' },
+    { status: 405, headers: { Allow: 'POST' } }
   );
 }

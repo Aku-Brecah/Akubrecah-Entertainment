@@ -108,17 +108,17 @@ export default async function Home() {
           {/* Left: Editorial Positioning & Actions */}
           <div className="lg:col-span-7 space-y-6">
             <div className="flex items-center gap-2.5 text-xs font-semibold text-primary tracking-wide uppercase">
-              <span>Nairobi, Kenya</span>
-              <span className="text-outline-variant">/</span>
-              <span className="text-on-surface-variant">Software Engineering &amp; GovTech Infrastructure</span>
+              <span>Full-Cycle Software Engineering</span>
+              <span className="text-outline-variant">·</span>
+              <span className="text-on-surface-variant">GovTech · Cloud</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-on-surface tracking-tight leading-[1.1]">
-              Software systems engineered for production load and statutory precision.
+              Engineering Digital Products That Scale.
             </h1>
 
             <p className="text-base sm:text-lg text-on-surface-variant max-w-2xl leading-relaxed">
-              Akubrecah Technologies designs and operates web platforms, native mobile applications, Safaricom Daraja M-Pesa payment integrations, and independent KRA compliance facilitation tools for East African enterprises and citizens.
+              Full-cycle software engineering, mission-critical statutory compliance portals, and high-throughput fintech infrastructure. From automated KRA PIN retrieval and Safaricom Daraja M-Pesa billing to enterprise cloud platforms and native mobile apps.
             </p>
 
             {/* Action Center */}
@@ -129,7 +129,7 @@ export default async function Home() {
                 className="h-11 px-6 rounded-lg bg-primary text-white font-semibold text-sm hover:bg-primary/90 flex items-center gap-2"
               >
                 <Link href="/services">
-                  <span>Engineering Services</span>
+                  <span>Explore Capabilities</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -140,8 +140,9 @@ export default async function Home() {
                 size="lg"
                 className="h-11 px-5 rounded-lg border-outline-variant font-semibold text-sm hover:bg-surface-container"
               >
-                <Link href="/retrieval-portal">
-                  <span>KRA Retrieval Portal</span>
+                <Link href="/projects">
+                  <span>View Case Studies</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
 
@@ -153,25 +154,39 @@ export default async function Home() {
               >
                 <Link href="/estimator">
                   <Calculator className="h-4 w-4 mr-1 text-primary" />
-                  <span>Scope Estimator</span>
+                  <span>Cost Estimator</span>
+                </Link>
+              </Button>
+
+              <Button
+                asChild
+                size="lg"
+                className="h-11 px-6 rounded-lg bg-primary text-white font-semibold text-sm hover:bg-primary/90 flex items-center gap-2"
+              >
+                <Link href="/contact">
+                  <span>Schedule Consultation</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
             </div>
 
-            {/* Verified Operational Facts */}
-            <div className="pt-5 grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-outline-variant text-xs">
-              <div>
-                <p className="font-semibold text-on-surface">Data Handling</p>
-                <p className="text-on-surface-variant mt-0.5">Volatile RAM PDF streaming (KDPA 2019)</p>
-              </div>
-              <div>
-                <p className="font-semibold text-on-surface">Payment Rails</p>
-                <p className="text-on-surface-variant mt-0.5">Safaricom Daraja STK &amp; C2B verification</p>
-              </div>
-              <div className="col-span-2 sm:col-span-1">
-                <p className="font-semibold text-on-surface">Delivery Scope</p>
-                <p className="text-on-surface-variant mt-0.5">Web, iOS/Android &amp; API Gateways</p>
-              </div>
+            {/* Verified Operational Badges */}
+            <div className="pt-5 flex flex-wrap items-center gap-3 text-xs font-medium text-on-surface-variant border-t border-outline-variant pt-5">
+              <span className="flex items-center gap-1.5">
+                <span className="text-primary">Nairobi, Kenya</span>
+              </span>
+              <span className="text-outline-variant">•</span>
+              <span className="flex items-center gap-1.5">
+                <span className="text-primary">Zero-Disk Ephemeral Streaming</span>
+              </span>
+              <span className="text-outline-variant">•</span>
+              <span className="flex items-center gap-1.5">
+                <span className="text-primary">Statutory GovTech &amp; Safaricom Daraja M-Pesa</span>
+              </span>
+              <span className="text-outline-variant">•</span>
+              <span className="flex items-center gap-1.5">
+                <span className="text-primary">Custom Enterprise Software</span>
+              </span>
             </div>
           </div>
 
@@ -237,7 +252,7 @@ export default async function Home() {
                   size="lg"
                   className="h-10 px-5 rounded-lg bg-primary text-white font-semibold text-xs hover:bg-primary/90 flex items-center gap-2"
                 >
-                  <Link href="/retrieval-portal">
+                  <Link href="https://kra.akubrecah.com">
                     <span>Open Retrieval Portal</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
@@ -248,9 +263,9 @@ export default async function Home() {
                   size="lg"
                   className="h-10 px-4 rounded-lg border-outline-variant font-semibold text-xs hover:bg-surface-container"
                 >
-                  <Link href="/pin-checker">
+                  <a href="https://kra.akubrecah.com/pin-checker" target="_blank" rel="noopener noreferrer">
                     <span>PIN Format &amp; Obligation Checker</span>
-                  </Link>
+                  </a>
                 </Button>
                 <Link
                   href="/projects/akubrecah-kra-certificate-portal"
@@ -293,7 +308,7 @@ export default async function Home() {
               </dl>
               <div className="pt-1">
                 <Link
-                  href="/retrieval-portal"
+                  href="https://kra.akubrecah.com"
                   className="w-full py-2.5 px-4 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface flex items-center justify-between hover:border-primary/50 transition-colors"
                 >
                   <span>Proceed to Certificate Lookup</span>

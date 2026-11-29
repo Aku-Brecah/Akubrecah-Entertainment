@@ -1,25 +1,25 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { getTierForRoute } from '@/lib/rate-limit/tiers';
 import { extractClientIp } from '@/lib/rate-limit/ip';
 import { checkRateLimit } from '@/lib/rate-limit/limiter';
 
 describe('Rate Limiter Module', () => {
   describe('Tier Determination', () => {
-    it('assigns strict tier to financial and upload endpoints', () => {
-      const tier1 = getTierForRoute('/api/mpesa/stkpush');
+    it('assigns strict tier to admin auth, SMTP, and public inquiry endpoints', () => {
+      const tier1 = getTierForRoute('/api/admin/auth');
       expect(tier1.tierKey).toBe('strict');
       expect(tier1.limit).toBe(10);
 
-      const tier2 = getTierForRoute('/api/mpesa/verify');
-      expect(tier2.tierKey).toBe('mpesa_poll');
-      expect(tier2.limit).toBe(180);
+      const tier2 = getTierForRoute('/api/inquiries');
+      expect(tier2.tierKey).toBe('strict');
+      expect(tier2.limit).toBe(10);
 
-      const tier3 = getTierForRoute('/api/kra/nil-return');
+      const tier3 = getTierForRoute('/api/admin/smtp');
       expect(tier3.tierKey).toBe('strict');
     });
 
-    it('assigns lookup tier to KRA verification routes', () => {
-      const tier = getTierForRoute('/api/kra/retrieve');
+    it('assigns lookup tier to Business Admin data routes', () => {
+      const tier = getTierForRoute('/api/admin/overview');
       expect(tier.tierKey).toBe('lookup');
       expect(tier.limit).toBe(30);
     });
@@ -70,7 +70,7 @@ describe('Rate Limiter Module', () => {
   describe('Rate Limit Enforcement', () => {
     it('allows initial requests and decreases remaining count', async () => {
       const testIp = 'test-ip-' + Date.now();
-      const route = '/api/kra/retrieve';
+      const route = '/api/admin/overview';
 
       const res1 = await checkRateLimit(testIp, route);
       expect(res1.allowed).toBe(true);
@@ -84,15 +84,13 @@ describe('Rate Limiter Module', () => {
 
     it('blocks requests when tier limit is exceeded', async () => {
       const testIp = 'strict-test-ip-' + Date.now();
-      const route = '/api/mpesa/stkpush'; // Limit is 10
+      const route = '/api/admin/auth'; // Limit is 10
 
-      // Exhaust budget of 10
       for (let i = 0; i < 10; i++) {
         const res = await checkRateLimit(testIp, route);
         expect(res.allowed).toBe(true);
       }
 
-      // 11th request must be blocked
       const blockedRes = await checkRateLimit(testIp, route);
       expect(blockedRes.allowed).toBe(false);
       expect(blockedRes.remaining).toBe(0);

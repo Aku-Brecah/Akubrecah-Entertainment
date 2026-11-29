@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useUser } from "@clerk/nextjs";
 import toast from "react-hot-toast";
 import { 
   Mail, Phone, Building, Calendar, MessageSquare, 
@@ -75,7 +74,7 @@ const STATUS_OPTIONS = [
 ];
 
 export default function AdminInquiriesPage() {
-  const { user } = useUser();
+  const [operatorName, setOperatorName] = useState("Business Admin");
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -264,6 +263,17 @@ export default function AdminInquiriesPage() {
     }
   };
 
+  useEffect(() => {
+    fetch("/api/admin/auth", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.caller?.fullName || data?.caller?.email) {
+          setOperatorName(data.caller.fullName || data.caller.email);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedInquiry || !newNote.trim()) return;
@@ -277,10 +287,7 @@ export default function AdminInquiriesPage() {
           action: "note",
           inquiryId: selectedInquiry.id,
           content: newNote.trim(),
-          authorName:
-            user?.fullName ||
-            user?.primaryEmailAddress?.emailAddress ||
-            "Admin Operator",
+          authorName: operatorName || "Business Admin",
         }),
       });
       const data = await res.json();

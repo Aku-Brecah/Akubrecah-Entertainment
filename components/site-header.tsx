@@ -6,17 +6,14 @@ import { usePathname } from "next/navigation"
 import { useState, useEffect, useRef } from "react"
 import { Logo } from "@/components/logo"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { UserButton, useUser } from "@clerk/nextjs"
 import { Button } from "@/components/ui/button"
 import {
   ChevronDown,
   Menu,
   X,
-  LayoutDashboard,
-  Shield,
   ArrowRight,
   ChevronRight,
-  Lock,
+  ExternalLink,
 } from "lucide-react"
 
 /* ──────────────────────────────────────────────────────────────
@@ -41,29 +38,6 @@ interface NavItem {
   groups?: NavGroup[] | null
   footer?: { label: string; href: string }
 }
-
-const kraNavData: NavItem[] = [
-  {
-    label: "Retrieval",
-    href: "/retrieval-portal",
-    groups: null,
-  },
-  {
-    label: "Articles",
-    href: "/articles",
-    groups: null,
-  },
-  {
-    label: "Services",
-    href: "/services",
-    groups: null,
-  },
-  {
-    label: "Contact",
-    href: "/contact",
-    groups: null,
-  },
-]
 
 const navData: NavItem[] = [
   {
@@ -116,9 +90,9 @@ const navData: NavItem[] = [
             href: "/products",
           },
           {
-            title: "Client & Engineering Console",
-            desc: "Full observability, deployment pipeline & monitoring hub",
-            href: "/dashboard",
+            title: "KRA Certificate Portal",
+            desc: "Standalone statutory PIN retrieval & M-Pesa facilitation",
+            href: "https://kra.akubrecah.com",
           },
           {
             title: "Architecture & Cost Estimator",
@@ -165,11 +139,6 @@ const navData: NavItem[] = [
   {
     label: "Projects",
     href: "/projects",
-    groups: null,
-  },
-  {
-    label: "Retrieval",
-    href: "/retrieval-portal",
     groups: null,
   },
   {
@@ -437,17 +406,8 @@ function MobileNavSection({
 ────────────────────────────────────────────────────────────── */
 export function SiteHeader() {
   const pathname = usePathname()
-  const { isLoaded, isSignedIn, user } = useUser()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [isKra, setIsKra] = useState(false)
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const host = window.location.hostname.toLowerCase()
-      setIsKra(host.startsWith("kra.") || host.includes("kra.akubrecah.com"))
-    }
-  }, [])
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10)
@@ -464,15 +424,7 @@ export function SiteHeader() {
     return () => { document.body.style.overflow = "" }
   }, [mobileMenuOpen])
 
-  const userEmail = user?.primaryEmailAddress?.emailAddress?.toLowerCase()
-  const userRole = user?.publicMetadata?.role as string
-  const configAdminEmail = (process.env.NEXT_PUBLIC_SUPER_ADMIN_EMAIL || '').toLowerCase()
-  const isAdmin =
-    Boolean(configAdminEmail && userEmail === configAdminEmail) ||
-    userRole === "Super Admin" ||
-    userRole === "Admin"
-
-  const currentNav = isKra ? kraNavData : navData
+  const currentNav = navData
 
   return (
     <>
@@ -484,25 +436,13 @@ export function SiteHeader() {
         <div className="w-full max-w-[1360px] mx-auto h-full px-4 sm:px-6 lg:px-10 xl:px-12 flex items-center justify-between gap-4 flex-nowrap min-w-0">
 
           {/* Brand */}
-          {isKra ? (
-            <Link href="/" className="flex items-center gap-2.5 shrink-0">
-              <Logo width={130} height={38} className="h-8 w-auto" />
-              <div className="flex flex-col border-l border-outline-variant pl-2.5">
-                <span className="text-xs font-semibold text-on-surface leading-tight">
-                  Cyber Portal
-                </span>
-                <span className="text-[10px] text-on-surface-variant leading-tight">Independent Facilitation</span>
-              </div>
-            </Link>
-          ) : (
-            <Link href="/" className="flex items-center gap-2.5 shrink-0">
-              <Logo width={140} height={42} className="h-8 md:h-9 w-auto" />
-              <div className="hidden xl:flex flex-col border-l border-outline-variant pl-2.5 py-0.5">
-                <span className="text-[11px] font-semibold text-on-surface leading-tight">Technologies</span>
-                <span className="text-[10px] text-on-surface-variant leading-tight">Software Engineering</span>
-              </div>
-            </Link>
-          )}
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <Logo width={140} height={42} className="h-8 md:h-9 w-auto" />
+            <div className="hidden xl:flex flex-col border-l border-outline-variant pl-2.5 py-0.5">
+              <span className="text-[11px] font-semibold text-on-surface leading-tight">Technologies</span>
+              <span className="text-[10px] text-on-surface-variant leading-tight">Software Engineering</span>
+            </div>
+          </Link>
 
           {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1 shrink-0" aria-label="Main navigation">
@@ -511,82 +451,23 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          {/* Right: Auth + Theme + Hamburger */}
+          {/* Right: KRA Portal + Start a Project + Theme + Hamburger */}
           <div className="flex items-center gap-2 shrink-0 flex-nowrap">
             <ThemeToggle />
 
-            {isKra ? (
-              isLoaded && isSignedIn ? (
-                <div className="flex items-center gap-2 flex-nowrap">
-                  {isAdmin && (
-                    <Link
-                      href="/admin"
-                      className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-surface-container text-on-surface border border-outline-variant rounded-lg hover:border-primary/50 transition-colors cursor-pointer shrink-0"
-                    >
-                      <Shield className="h-3.5 w-3.5 text-primary" />
-                      Admin
-                    </Link>
-                  )}
-                  <Button asChild size="sm" className="h-8.5 px-3 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 flex items-center gap-1.5 shrink-0">
-                    <Link href="/dashboard">
-                      <LayoutDashboard className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Console</span>
-                    </Link>
-                  </Button>
-                  <UserButton
-                    appearance={{
-                      elements: { avatarBox: "w-8 h-8 rounded-full border border-outline-variant" },
-                    }}
-                  />
-                </div>
-              ) : isLoaded && !isSignedIn ? (
-                <div className="hidden sm:flex items-center gap-3 flex-nowrap">
-                  <div className="hidden md:flex items-center gap-1.5 text-xs text-on-surface-variant">
-                    <Lock className="w-3.5 h-3.5 text-on-surface-variant" />
-                    <span>Encrypted Session</span>
-                  </div>
-                  <Button asChild size="sm" className="h-9 px-4 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary/90 shrink-0">
-                    <Link href="/sign-in">Sign In</Link>
-                  </Button>
-                </div>
-              ) : null
-            ) : (
-              isLoaded && isSignedIn ? (
-                <div className="flex items-center gap-2 flex-nowrap">
-                  {isAdmin && (
-                    <Link
-                      href="/admin"
-                      className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-surface-container text-on-surface border border-outline-variant rounded-lg hover:border-primary/50 transition-colors cursor-pointer shrink-0"
-                    >
-                      <Shield className="h-3.5 w-3.5 text-primary" />
-                      Admin
-                    </Link>
-                  )}
-                  <Button asChild size="sm" className="h-8.5 px-3 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 flex items-center gap-1.5 shrink-0">
-                    <Link href="/dashboard">
-                      <LayoutDashboard className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Console</span>
-                    </Link>
-                  </Button>
-                  <UserButton
-                    appearance={{
-                      elements: { avatarBox: "w-8 h-8 rounded-full border border-outline-variant" },
-                    }}
-                  />
-                </div>
-              ) : (
-                <div className="hidden sm:flex items-center gap-2 flex-nowrap">
-                  <Button asChild variant="ghost" size="sm" className="h-9 px-3 rounded-lg text-xs font-semibold text-on-surface hover:text-primary shrink-0">
-                    <Link href="/sign-in">Sign In</Link>
-                  </Button>
-                  <Button asChild size="sm" className="h-9 px-4 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 flex items-center gap-1.5 shrink-0">
-                    <Link href="/contact">
-                      Start a Project <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </Button>
-                </div>
-              )
-            )}
+            <div className="hidden sm:flex items-center gap-2 flex-nowrap">
+              <Button asChild variant="ghost" size="sm" className="h-9 px-3 rounded-lg text-xs font-semibold text-on-surface hover:text-primary shrink-0">
+                <a href="https://kra.akubrecah.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1">
+                  <span>Retrieval KRA Live</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </Button>
+              <Button asChild size="sm" className="h-9 px-4 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 flex items-center gap-1.5 shrink-0">
+                <Link href="/contact">
+                  Start a Project <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
 
             {/* Hamburger */}
             <button
@@ -610,69 +491,24 @@ export function SiteHeader() {
 
           <div className="lg:hidden fixed inset-x-0 top-16 z-50 bg-surface-container-lowest max-h-[calc(100vh-4rem)] overflow-y-auto shadow-lg border-b border-outline-variant">
             <div className="p-4 space-y-3">
-
-              {isKra ? (
-                isLoaded && isSignedIn ? (
-                  <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-semibold text-on-surface">{user?.fullName || "Signed in"}</p>
-                      <p className="text-[11px] text-on-surface-variant truncate max-w-[200px]">{user?.primaryEmailAddress?.emailAddress}</p>
-                    </div>
-                    <Button asChild size="sm" className="h-8 px-3 rounded-lg text-xs bg-primary text-white font-semibold">
-                      <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)}>Console</Link>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button asChild variant="outline" size="sm" className="w-full h-10 text-xs font-semibold rounded-lg">
-                      <Link href="/sign-in" onClick={() => setMobileMenuOpen(false)}>Sign In</Link>
-                    </Button>
-                    <Button asChild size="sm" className="w-full h-10 text-xs font-semibold bg-primary text-white rounded-lg">
-                      <a href="https://akubrecah.com" onClick={() => setMobileMenuOpen(false)}>Agency Home</a>
-                    </Button>
-                  </div>
-                )
-              ) : (
-                isLoaded && isSignedIn ? (
-                  <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-semibold text-on-surface">{user?.fullName || "Signed in"}</p>
-                      <p className="text-[11px] text-on-surface-variant truncate max-w-[180px]">{user?.primaryEmailAddress?.emailAddress}</p>
-                    </div>
-                    <Button asChild size="sm" className="h-8 px-3 rounded-lg text-xs bg-primary text-white font-semibold">
-                      <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)}>Console</Link>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button asChild variant="outline" size="sm" className="w-full h-10 text-xs font-semibold rounded-lg">
-                      <Link href="/sign-in" onClick={() => setMobileMenuOpen(false)}>Sign In</Link>
-                    </Button>
-                    <Button asChild size="sm" className="w-full h-10 text-xs font-semibold bg-primary text-white rounded-lg flex items-center justify-center gap-1.5">
-                      <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>
-                        Start a Project <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </Button>
-                  </div>
-                )
-              )}
+              <div className="grid grid-cols-2 gap-2">
+                <Button asChild variant="outline" size="sm" className="w-full h-10 text-xs font-semibold rounded-lg">
+                  <a href="https://kra.akubrecah.com" target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)}>
+                    Retrieval KRA Live
+                  </a>
+                </Button>
+                <Button asChild size="sm" className="w-full h-10 text-xs font-semibold bg-primary text-white rounded-lg flex items-center justify-center gap-1.5">
+                  <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>
+                    Start a Project <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </div>
 
               <div className="space-y-1.5">
                 {currentNav.map((item) => (
                   <MobileNavSection key={item.label} item={item} onClose={() => setMobileMenuOpen(false)} />
                 ))}
               </div>
-
-              {isLoaded && isSignedIn && isAdmin && (
-                <Link
-                  href="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-semibold text-primary hover:bg-surface-container transition-colors"
-                >
-                  <Shield className="h-4 w-4" /> Admin Console
-                </Link>
-              )}
-
             </div>
           </div>
         </>

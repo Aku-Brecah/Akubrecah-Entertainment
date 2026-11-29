@@ -21,7 +21,6 @@ import sitemap from '@/app/sitemap';
 import { submitToIndexNow } from '@/lib/seo/indexnow';
 import { metadata as rootMetadata } from '@/app/layout';
 import { metadata as homeMetadata } from '@/app/page';
-import { metadata as retrievalMetadata } from '@/app/retrieval-portal/layout';
 import { metadata as servicesMetadata } from '@/app/services/page';
 import { metadata as solutionsMetadata } from '@/app/solutions/page';
 import { metadata as productsMetadata } from '@/app/products/page';
@@ -88,9 +87,9 @@ describe('Search Engine Optimization (SEO) & Indexing Suite', () => {
 
       const urls = siteUrls.map((entry) => entry.url);
 
-      // Verify all canonical public pages are present
+      // Verify all canonical public pages are present (and standalone KRA portal is excluded)
       expect(urls.some((u) => u.endsWith('akubrecah.com') || u.endsWith('akubrecah.com/'))).toBe(true);
-      expect(urls.some((u) => u.includes('/retrieval-portal'))).toBe(true);
+      expect(urls.some((u) => u.includes('/retrieval-portal'))).toBe(false);
       expect(urls).toContain('https://akubrecah.com/articles/kra-pin-retrieval-online-using-id-number-itax-login-guide');
       expect(urls.some((u) => u.includes('/services'))).toBe(true);
       expect(urls.some((u) => u.includes('/solutions'))).toBe(true);
@@ -173,7 +172,6 @@ describe('Search Engine Optimization (SEO) & Indexing Suite', () => {
 
     it('ensures every public page defines its own distinct, absolute canonical URL', () => {
       expect((homeMetadata as any)?.alternates?.canonical).toBe('https://akubrecah.com');
-      expect((retrievalMetadata as any)?.alternates?.canonical).toBe('https://akubrecah.com/retrieval-portal');
       expect((servicesMetadata as any)?.alternates?.canonical).toBe('https://akubrecah.com/services');
       expect((solutionsMetadata as any)?.alternates?.canonical).toBe('https://akubrecah.com/solutions');
       expect((productsMetadata as any)?.alternates?.canonical).toBe('https://akubrecah.com/products');
@@ -187,7 +185,6 @@ describe('Search Engine Optimization (SEO) & Indexing Suite', () => {
     it('ensures every public page has distinct title and description for search ranking', () => {
       const titles = [
         homeMetadata.title,
-        retrievalMetadata.title,
         servicesMetadata.title,
         solutionsMetadata.title,
         productsMetadata.title,

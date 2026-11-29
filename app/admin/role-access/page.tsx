@@ -3,28 +3,30 @@
 import { useState, useEffect } from "react";
 
 const INITIAL_ROLES = [
-  { id: "super_admin", name: "Super Admin", desc: "Full administrative, user-management, billing, and security controls." },
-  { id: "admin", name: "Admin", desc: "Operational access to CMS content, inquiries, telemetry, and retrieval diagnostics." },
-  { id: "auditor", name: "Portal Auditor", desc: "Read-only access to audit logs and system performance." },
-  { id: "operator", name: "Cybercafe Partner", desc: "High-volume certificate printing and client facilitation under a Cyber Cafe plan." },
-  { id: "taxpayer", name: "Registered Taxpayer", desc: "Self-service PIN retrieval, payments, and personal account controls." },
+  { id: "platform_owner", name: "Platform Owner", desc: "Full administrative, staff governance, CRM billing, and security controls." },
+  { id: "super_admin", name: "Main Super Administrator", desc: "Full executive access across CRM, Website CMS, staff accounts, and SMTP settings." },
+  { id: "business_admin", name: "Business Administrator", desc: "Operational access to CMS articles, portfolio projects, inquiries, and CRM records." },
+  { id: "sales_manager", name: "Sales Manager", desc: "Manage business leads, quotations, client orders, and inquiry replies." },
+  { id: "content_editor", name: "Content Editor", desc: "Publish and update articles, projects, services, and brand assets." },
+  { id: "finance_officer", name: "Finance Officer", desc: "Manage CRM invoices, client billing status, and revenue exports." },
 ];
 
 const PERMISSIONS = [
-  { key: "dashboard", label: "View Dashboard", category: "General Access" },
-  { key: "file_returns", label: "Tax Calculator & Filing Tools", category: "Core Features" },
-  { key: "cert_retrieval", label: "Download Certificates", category: "Core Features" },
-  { key: "manage_users", label: "Manage Portal Users", category: "Administration" },
-  { key: "system_settings", label: "System Config Settings", category: "Administration" },
-  { key: "security_logs", label: "View Security Logs", category: "Security" },
+  { key: "dashboard", label: "View Business Command", category: "General Access" },
+  { key: "manage_crm", label: "Manage CRM Leads, Orders & Invoices", category: "CRM & Sales" },
+  { key: "manage_cms", label: "Publish Articles & Portfolio Projects", category: "Website CMS" },
+  { key: "manage_users", label: "Manage Staff Accounts", category: "Administration" },
+  { key: "system_settings", label: "Website & SEO Settings", category: "Administration" },
+  { key: "security_logs", label: "View Security & System Logs", category: "Security" },
 ];
 
 const DEFAULT_MATRIX: Record<string, Record<string, boolean>> = {
-  super_admin: { dashboard: true, file_returns: true, cert_retrieval: true, manage_users: true, system_settings: true, security_logs: true },
-  admin: { dashboard: true, file_returns: true, cert_retrieval: true, manage_users: false, system_settings: true, security_logs: true },
-  auditor: { dashboard: true, file_returns: false, cert_retrieval: false, manage_users: false, system_settings: false, security_logs: true },
-  operator: { dashboard: true, file_returns: true, cert_retrieval: true, manage_users: false, system_settings: false, security_logs: false },
-  taxpayer: { dashboard: true, file_returns: true, cert_retrieval: true, manage_users: false, system_settings: false, security_logs: false },
+  platform_owner: { dashboard: true, manage_crm: true, manage_cms: true, manage_users: true, system_settings: true, security_logs: true },
+  super_admin: { dashboard: true, manage_crm: true, manage_cms: true, manage_users: true, system_settings: true, security_logs: true },
+  business_admin: { dashboard: true, manage_crm: true, manage_cms: true, manage_users: false, system_settings: true, security_logs: true },
+  sales_manager: { dashboard: true, manage_crm: true, manage_cms: false, manage_users: false, system_settings: false, security_logs: false },
+  content_editor: { dashboard: true, manage_crm: false, manage_cms: true, manage_users: false, system_settings: false, security_logs: false },
+  finance_officer: { dashboard: true, manage_crm: true, manage_cms: false, manage_users: false, system_settings: false, security_logs: false },
 };
 
 export default function RoleAccessPage() {

@@ -40,7 +40,7 @@ const products = [
     title: "KRA PIN Certificate Retrieval Portal",
     subtitle: "Independent KRA PIN lookup & ephemeral PDF streaming",
     description: "An independent Kenyan cyber facilitation platform for verifying KRA PIN records via National ID or PIN and downloading formatted PDF certificates via Safaricom Daraja M-Pesa (KES 20 single or KES 500/month Cyber Cafe pass) with zero server-side PDF storage.",
-    href: "/retrieval-portal",
+    href: "https://kra.akubrecah.com",
     ctaText: "Launch Retrieval Portal",
     features: [
       "National ID & KRA PIN live verification",
@@ -74,8 +74,8 @@ const products = [
     title: "Client & Engineering Console",
     subtitle: "Account, subscription & retrieval workspace",
     description: "A centralized console for registered taxpayers, cyber cafe operators, and administrators to manage subscriptions, verify payment status, and monitor portal health in real time.",
-    href: "/dashboard",
-    ctaText: "Open Engineering Console",
+    href: "https://kra.akubrecah.com/dashboard",
+    ctaText: "Open Taxpayer & Cyber Console",
     features: [
       "Cyber Cafe subscription status & invoice ledger",
       "Live database, Clerk, Daraja & KRA health monitoring",

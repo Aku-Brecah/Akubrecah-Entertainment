@@ -173,15 +173,20 @@ export default function ContactPage() {
                 {[
                   { icon: MapPin, label: "Headquarters", value: "Nairobi, Kenya" },
                   { icon: Mail, label: "Engineering Desk", value: "engineering@akubrecah.com", isLink: true, href: "mailto:engineering@akubrecah.com" },
+                  { icon: MessageSquare, label: "Direct Phone & WhatsApp", value: "+254 791 497 858", isLink: true, href: "tel:+254791497858" },
+                  { icon: MessageSquare, label: "WhatsApp Engineering Desk", value: "Chat on WhatsApp", isLink: true, href: "https://wa.me/254791497858?text=Hello%20Akubrecah%2C%20I%20would%20like%20to%20discuss%20a%20project" },
                   { icon: Clock, label: "Operating Hours", value: "Monday – Friday, 08:00 – 18:00 EAT" },
-                  { icon: MessageSquare, label: "Architecture Review", value: "30-minute technical scoping session" },
                 ].map(({ icon: Icon, label, value, isLink, href }) => (
                   <div key={label} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                     <Icon className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                     <div>
                       <span className="text-[11px] font-medium text-on-surface-variant block">{label}</span>
                       {isLink && href ? (
-                        <a href={href} className="text-xs font-semibold text-primary hover:underline mt-0.5 block">
+                        <a
+                          href={href}
+                          {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                          className="text-xs font-semibold text-primary hover:underline mt-0.5 block"
+                        >
                           {value}
                         </a>
                       ) : (
@@ -218,8 +223,8 @@ export default function ContactPage() {
               <h2 className="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Self-Service Portals</h2>
               <div className="space-y-2">
                 {[
-                  { name: "KRA Certificate Retrieval Portal", href: "/retrieval-portal" },
-                  { name: "Kenya P9 Tax Calculator & Filing Guide", href: "/retrieval-portal?view=filing" },
+                  { name: "KRA Certificate Retrieval Portal", href: "https://kra.akubrecah.com" },
+                  { name: "Kenya P9 Tax Calculator & Filing Guide", href: "https://kra.akubrecah.com/?view=filing" },
                 ].map((tool) => (
                   <Link
                     key={tool.name}

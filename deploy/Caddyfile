@@ -47,11 +47,11 @@ admin.akubrecah.com {
 # PRODUCT B — PUBLIC AKUBRECAH KRA CERTIFICATE PLATFORM
 # =============================================================================
 
-# Public KRA Customer Service Portal (KES 20 / download)
+# Public KRA Customer Service Portal (Standalone Repo Container: kra-portal:3008)
 kra.akubrecah.com {
     encode gzip zstd
 
-    reverse_proxy akubrecah-app:3000 {
+    reverse_proxy kra-portal:3008 {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
         header_up X-Forwarded-For {remote_host}
@@ -62,12 +62,12 @@ kra.akubrecah.com {
     }
 }
 
-# Independent Public KRA Administration Dashboard (TOTP Step-Up Downloads)
+# Independent Public KRA Administration Dashboard (Standalone Repo Container: kra-portal:3008)
 kra-admin.akubrecah.com {
     encode gzip zstd
     header X-Robots-Tag "noindex, nofollow, noarchive"
 
-    reverse_proxy akubrecah-app:3000 {
+    reverse_proxy kra-portal:3008 {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
         header_up X-Forwarded-For {remote_host}

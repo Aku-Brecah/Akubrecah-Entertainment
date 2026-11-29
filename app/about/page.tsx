@@ -81,7 +81,7 @@ const inHouseProducts = [
     tag: "Flagship GovTech",
     stat: "Direct Registry Lookup",
     speed: "Instant Resolution",
-    href: "/retrieval-portal",
+    href: "https://kra.akubrecah.com",
     desc: "Automated retrieval and cryptographic verification of compliance documents via National ID and PIN.",
   },
   {
@@ -89,7 +89,7 @@ const inHouseProducts = [
     tag: "Free Tool",
     stat: "2024 Statutory Bands",
     speed: "Instant Computation",
-    href: "/retrieval-portal?view=filing",
+    href: "https://kra.akubrecah.com/?view=filing",
     desc: "Compute PAYE, NSSF, SHIF, and Housing Levy obligations and follow step-by-step official KRA iTax Nil Return instructions.",
   },
 ]

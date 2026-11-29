@@ -78,7 +78,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
 
           {/* Direct Return Button */}
           <Link
-            href="/retrieval-portal"
+            href="https://kra.akubrecah.com"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary/80 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />

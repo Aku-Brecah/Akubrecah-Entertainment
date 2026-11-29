@@ -58,7 +58,7 @@ const industryVerticals = [
       "Privacy-by-design data minimization aligned with the Kenya Data Protection Act 2019.",
     ],
     ctaText: "Open Retrieval Portal",
-    ctaHref: "/retrieval-portal",
+    ctaHref: "https://kra.akubrecah.com",
     mockupImage: "/images/solutions/govtech-gateway.jpg",
     mockupAlt: "KRA Tax Compliance & Verification Interface",
   },

@@ -84,7 +84,7 @@ const servicePractices = [
     ],
     stack: ["Next.js", "TypeScript", "Volatile Memory Streams", "Node.js", "PostgreSQL"],
     ctaText: "Inspect Retrieval Portal",
-    ctaHref: "/retrieval-portal",
+    ctaHref: "https://kra.akubrecah.com",
     caption: "Figure 1.1 — KRA Tax Verification & Ephemeral Document Streaming Console",
     mockupImage: "/images/solutions/govtech-gateway.jpg",
     mockupAlt: "KRA Tax Compliance & Verification Interface",
