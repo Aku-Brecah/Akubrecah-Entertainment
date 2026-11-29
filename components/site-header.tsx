@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useState, useEffect, useRef } from "react"
 import { Logo } from "@/components/logo"
@@ -13,7 +12,6 @@ import {
   X,
   ArrowRight,
   ChevronRight,
-  ExternalLink,
 } from "lucide-react"
 
 /* ──────────────────────────────────────────────────────────────
@@ -38,6 +36,8 @@ interface NavItem {
   groups?: NavGroup[] | null
   footer?: { label: string; href: string }
 }
+
+const isExternalHref = (href: string) => href.startsWith("http://") || href.startsWith("https://")
 
 const navData: NavItem[] = [
   {
@@ -90,19 +90,20 @@ const navData: NavItem[] = [
             href: "/products",
           },
           {
-            title: "KRA Certificate Portal",
-            desc: "Standalone statutory PIN retrieval & M-Pesa facilitation",
-            href: "https://kra.akubrecah.com",
+            title: "Client & Engineering Console",
+            desc: "Full observability, deployment pipeline & monitoring hub",
+            href: "https://kra.akubrecah.com/dashboard",
           },
           {
             title: "Architecture & Cost Estimator",
             desc: "Interactive scope, technology stack & timeline calculator",
             href: "/estimator",
+            badge: "Interactive",
           },
         ],
       },
     ],
-    footer: { label: "All Engineering Products", href: "/products" },
+    footer: { label: "All Engineering Products →", href: "/products" },
   },
   {
     label: "Solutions",
@@ -134,11 +135,17 @@ const navData: NavItem[] = [
         ],
       },
     ],
-    footer: { label: "All Solutions", href: "/solutions" },
+    footer: { label: "All Solutions →", href: "/solutions" },
   },
   {
     label: "Projects",
     href: "/projects",
+    groups: null,
+  },
+  {
+    label: "Retrieval",
+    href: "https://kra.akubrecah.com",
+    badge: "KRA Live",
     groups: null,
   },
   {
@@ -168,32 +175,57 @@ function MegaMenu({
   if (!item.groups || !open) return null
   return (
     <div
-      className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-50"
-      style={{ minWidth: 340 }}
+      className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-50 animate-in fade-in-20 slide-in-from-top-1 duration-150"
+      style={{ minWidth: 350 }}
       role="menu"
     >
-      <div className="bg-surface-container-lowest border border-outline-variant shadow-md rounded-xl overflow-hidden">
+      {/* Dropdown Container with Hover Bridge */}
+      <div className="bg-surface-container-lowest border border-outline-variant shadow-2xl shadow-black/10 rounded-2xl overflow-hidden backdrop-blur-xl">
         {item.groups.map((group) => (
           <div key={group.heading} className="p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant px-2.5 py-1 mb-1">
+            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant px-2.5 py-1 mb-1">
               {group.heading}
             </p>
             <div className="space-y-0.5">
               {group.items.map((sub) => {
-                return (
+                const content = (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-on-surface group-hover:text-primary transition-colors truncate">
+                        {sub.title}
+                      </span>
+                      {sub.badge && (
+                        <span className="shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                          {sub.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-on-surface-variant line-clamp-1 mt-0.5">{sub.desc}</p>
+                  </>
+                )
+                const itemClass =
+                  "block p-2.5 rounded-xl hover:bg-surface-container transition-colors group cursor-pointer"
+                return isExternalHref(sub.href) ? (
+                  <a
+                    key={sub.title}
+                    href={sub.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    onClick={onClose}
+                    className={itemClass}
+                  >
+                    {content}
+                  </a>
+                ) : (
                   <Link
                     key={sub.title}
                     href={sub.href}
                     role="menuitem"
                     onClick={onClose}
-                    className="block p-2.5 rounded-lg hover:bg-surface-container transition-colors group cursor-pointer"
+                    className={itemClass}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-on-surface group-hover:text-primary transition-colors truncate">
-                        {sub.title}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-on-surface-variant line-clamp-1 mt-0.5">{sub.desc}</p>
+                    {content}
                   </Link>
                 )
               })}
@@ -201,12 +233,13 @@ function MegaMenu({
           </div>
         ))}
 
+        {/* Footer CTA link */}
         {item.footer && (
-          <div className="border-t border-outline-variant bg-surface-container-low px-4 py-2.5">
+          <div className="border-t border-outline-variant/60 bg-surface-container/30 px-4 py-2.5">
             <Link
               href={item.footer.href}
               onClick={onClose}
-              className="flex items-center justify-between text-xs font-semibold text-primary hover:underline"
+              className="flex items-center justify-between text-xs font-bold text-primary hover:underline"
             >
               <span>{item.footer.label}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -248,6 +281,7 @@ function DesktopNavItem({
     }, 160)
   }
 
+  // Close on outside click or Escape key
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -269,16 +303,36 @@ function DesktopNavItem({
   }, [open])
 
   if (!item.groups) {
-    return (
-      <Link
-        href={item.href}
-        className={`px-3 py-1.5 text-xs font-medium transition-colors flex items-center gap-1.5 ${
-          isActive
-            ? "text-primary font-semibold"
-            : "text-on-surface-variant hover:text-on-surface"
-        }`}
-      >
+    const linkClass = `px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5 ${
+      isActive
+        ? "text-primary border-b-2 border-primary font-bold"
+        : "text-on-surface-variant hover:text-on-surface"
+    }`
+    const linkContent = (
+      <>
         <span>{item.label}</span>
+        {item.badge && (
+          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25">
+            {item.badge}
+          </span>
+        )}
+      </>
+    )
+    if (isExternalHref(item.href)) {
+      return (
+        <a
+          href={item.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={linkClass}
+        >
+          {linkContent}
+        </a>
+      )
+    }
+    return (
+      <Link href={item.href} className={linkClass}>
+        {linkContent}
       </Link>
     )
   }
@@ -290,28 +344,34 @@ function DesktopNavItem({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
+      {/* Trigger container */}
       <div
-        className={`flex items-center rounded-lg transition-colors ${
+        className={`flex items-center rounded-xl transition-all ${
           isActive
-            ? "text-primary font-semibold"
+            ? "text-primary bg-primary/10 font-bold"
             : open
-            ? "text-on-surface bg-surface-container"
-            : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
+            ? "text-primary bg-surface-container"
+            : "text-on-surface hover:text-primary hover:bg-surface-container"
         }`}
       >
         <Link
           href={item.href}
-          className="pl-3 pr-1 py-1.5 text-xs font-medium flex items-center gap-1.5"
+          className="pl-3 pr-1 py-2 text-xs font-semibold flex items-center gap-1.5"
         >
           <span>{item.label}</span>
+          {item.badge && (
+            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25">
+              {item.badge}
+            </span>
+          )}
         </Link>
         <button
           onClick={(e) => {
             e.stopPropagation()
             setOpen((v) => !v)
           }}
-          className={`pr-2.5 pl-1 py-1.5 focus:outline-none transition-transform duration-150 cursor-pointer ${
-            open ? "rotate-180 text-primary" : "text-on-surface-variant hover:text-on-surface"
+          className={`pr-2.5 pl-1 py-2 focus:outline-none transition-transform duration-200 cursor-pointer ${
+            open ? "rotate-180 text-primary" : "text-on-surface-variant hover:text-primary"
           }`}
           aria-label={`Toggle ${item.label} menu`}
           aria-expanded={open}
@@ -338,58 +398,112 @@ function MobileNavSection({
   const [expanded, setExpanded] = useState(false)
 
   if (!item.groups) {
-    return (
-      <Link
-        href={item.href}
-        onClick={onClose}
-        className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-lg hover:bg-surface-container text-sm font-semibold text-on-surface transition-colors"
-      >
-        <span>{item.label}</span>
+    const rowClass =
+      "flex items-center justify-between min-h-[44px] px-3.5 py-3 rounded-2xl hover:bg-surface-container text-sm font-bold text-on-surface transition-colors"
+    const rowContent = (
+      <>
+        <div className="flex items-center gap-2">
+          <span>{item.label}</span>
+          {item.badge && (
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25">
+              {item.badge}
+            </span>
+          )}
+        </div>
         <ChevronRight className="h-4 w-4 text-on-surface-variant" />
+      </>
+    )
+    if (isExternalHref(item.href)) {
+      return (
+        <a
+          href={item.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onClose}
+          className={rowClass}
+        >
+          {rowContent}
+        </a>
+      )
+    }
+    return (
+      <Link href={item.href} onClick={onClose} className={rowClass}>
+        {rowContent}
       </Link>
     )
   }
 
   return (
-    <div className="rounded-lg overflow-hidden border border-outline-variant bg-surface-container-lowest">
+    <div className="rounded-2xl overflow-hidden border border-outline-variant/60 bg-surface-container-lowest">
+      {/* Section header */}
       <div className="flex items-center justify-between min-h-[44px]">
         <Link
           href={item.href}
           onClick={onClose}
-          className="flex-1 px-3.5 py-2.5 text-sm font-semibold text-on-surface flex items-center gap-2"
+          className="flex-1 px-4 py-3 text-sm font-bold text-on-surface flex items-center gap-2"
         >
           <span>{item.label}</span>
+          {item.badge && (
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25">
+              {item.badge}
+            </span>
+          )}
         </Link>
         <button
           onClick={() => setExpanded((v) => !v)}
-          className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-on-surface-variant focus:outline-none"
+          className="p-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-on-surface-variant focus:outline-none"
           aria-label={`Toggle ${item.label} submenu`}
         >
           <ChevronDown
-            className={`h-4 w-4 transition-transform duration-150 ${expanded ? "rotate-180 text-primary" : ""}`}
+            className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180 text-primary" : ""}`}
           />
         </button>
       </div>
 
       {expanded && (
-        <div className="border-t border-outline-variant bg-surface-container-low px-3 py-2 space-y-1">
+        <div className="border-t border-outline-variant/60 bg-surface-container/30 px-3 py-2 space-y-1">
           {item.groups.map((group) => (
             <div key={group.heading} className="py-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant px-2 py-1">
+              <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant px-2 py-1">
                 {group.heading}
               </p>
               {group.items.map((sub) => {
-                return (
+                const subContent = (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-on-surface group-hover:text-primary transition-colors">
+                        {sub.title}
+                      </span>
+                      {sub.badge && (
+                        <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                          {sub.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-on-surface-variant line-clamp-1 mt-0.5">{sub.desc}</p>
+                  </>
+                )
+                const subClass =
+                  "block p-2.5 rounded-xl hover:bg-surface-container transition-colors group min-h-[44px]"
+                return isExternalHref(sub.href) ? (
+                  <a
+                    key={sub.title}
+                    href={sub.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onClose}
+                    className={subClass}
+                  >
+                    {subContent}
+                  </a>
+                ) : (
                   <Link
                     key={sub.title}
                     href={sub.href}
                     onClick={onClose}
-                    className="block p-2 rounded-lg hover:bg-surface-container transition-colors group min-h-[44px]"
+                    className={subClass}
                   >
-                    <span className="text-xs font-semibold text-on-surface group-hover:text-primary transition-colors block">
-                      {sub.title}
-                    </span>
-                    <p className="text-[11px] text-on-surface-variant line-clamp-1 mt-0.5">{sub.desc}</p>
+                    {subContent}
                   </Link>
                 )
               })}
@@ -419,63 +533,58 @@ export function SiteHeader() {
     setMobileMenuOpen(false)
   }, [pathname])
 
+  // Lock body scroll when mobile menu is open
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? "hidden" : ""
     return () => { document.body.style.overflow = "" }
   }, [mobileMenuOpen])
 
-  const currentNav = navData
-
   return (
     <>
       <header
-        className={`fixed top-0 w-full z-50 transition-colors duration-150 bg-surface-container-lowest border-b border-outline-variant ${
-          scrolled ? "shadow-xs" : ""
+        className={`fixed top-0 w-full z-50 transition-all duration-200 ${
+          scrolled
+            ? "bg-surface-container-lowest/90 backdrop-blur-xl shadow-sm border-b border-outline-variant/80"
+            : "bg-surface-container-lowest/95 backdrop-blur-md border-b border-outline-variant"
         } h-16`}
       >
-        <div className="w-full max-w-[1360px] mx-auto h-full px-4 sm:px-6 lg:px-10 xl:px-12 flex items-center justify-between gap-4 flex-nowrap min-w-0">
+        <div className="w-full max-w-none mx-auto h-full px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-3 xl:gap-4 flex-nowrap min-w-0">
 
           {/* Brand */}
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <Logo width={140} height={42} className="h-8 md:h-9 w-auto" />
-            <div className="hidden xl:flex flex-col border-l border-outline-variant pl-2.5 py-0.5">
-              <span className="text-[11px] font-semibold text-on-surface leading-tight">Technologies</span>
-              <span className="text-[10px] text-on-surface-variant leading-tight">Software Engineering</span>
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+            <Logo width={140} height={42} className="h-8 md:h-9 w-auto transition-transform group-hover:scale-[1.02]" />
+            <div className="hidden 2xl:flex flex-col border-l border-outline-variant pl-2.5 py-0.5">
+              <span className="text-[10px] font-black tracking-widest text-primary uppercase leading-tight">Technologies</span>
+              <span className="text-[9px] text-on-surface-variant font-medium leading-tight">Software Engineering</span>
             </div>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1 shrink-0" aria-label="Main navigation">
-            {currentNav.map((item) => (
+          {/* Desktop Nav — hierarchical (lg screens and above) */}
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0">
+            {navData.map((item) => (
               <DesktopNavItem key={item.label} item={item} pathname={pathname} />
             ))}
           </nav>
 
-          {/* Right: KRA Portal + Start a Project + Theme + Hamburger */}
+          {/* Right: Theme + CTA + Hamburger */}
           <div className="flex items-center gap-2 shrink-0 flex-nowrap">
             <ThemeToggle />
 
             <div className="hidden sm:flex items-center gap-2 flex-nowrap">
-              <Button asChild variant="ghost" size="sm" className="h-9 px-3 rounded-lg text-xs font-semibold text-on-surface hover:text-primary shrink-0">
-                <a href="https://kra.akubrecah.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1">
-                  <span>Retrieval KRA Live</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </Button>
-              <Button asChild size="sm" className="h-9 px-4 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 flex items-center gap-1.5 shrink-0">
+              <Button asChild size="sm" className="h-9 px-4 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/95 shadow-sm flex items-center gap-1.5 shrink-0">
                 <Link href="/contact">
                   Start a Project <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
             </div>
 
-            {/* Hamburger */}
+            {/* Hamburger (visible on mobile and tablet < lg) */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-on-surface hover:bg-surface-container transition-colors focus:outline-none cursor-pointer"
+              className="lg:hidden p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-on-surface hover:bg-surface-container transition-colors focus:outline-none cursor-pointer"
               aria-label="Toggle navigation"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
           </div>
         </div>
@@ -484,31 +593,30 @@ export function SiteHeader() {
       {/* ── Mobile Drawer ── */}
       {mobileMenuOpen && (
         <>
+          {/* Backdrop */}
           <div
-            className="lg:hidden fixed inset-0 z-40 bg-black/40"
+            className="lg:hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
 
-          <div className="lg:hidden fixed inset-x-0 top-16 z-50 bg-surface-container-lowest max-h-[calc(100vh-4rem)] overflow-y-auto shadow-lg border-b border-outline-variant">
-            <div className="p-4 space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <Button asChild variant="outline" size="sm" className="w-full h-10 text-xs font-semibold rounded-lg">
-                  <a href="https://kra.akubrecah.com" target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)}>
-                    Retrieval KRA Live
-                  </a>
-                </Button>
-                <Button asChild size="sm" className="w-full h-10 text-xs font-semibold bg-primary text-white rounded-lg flex items-center justify-center gap-1.5">
-                  <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>
-                    Start a Project <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </Button>
-              </div>
+          {/* Slide-in panel */}
+          <div className="lg:hidden fixed inset-x-0 top-16 z-50 bg-surface-container-lowest max-h-[calc(100vh-4rem)] overflow-y-auto animate-in slide-in-from-top-2 duration-200 shadow-2xl border-b border-outline-variant">
+            <div className="p-4 space-y-3.5">
 
-              <div className="space-y-1.5">
-                {currentNav.map((item) => (
+              {/* Primary CTA */}
+              <Button asChild size="sm" className="w-full h-10 text-xs font-bold bg-primary text-white rounded-xl flex items-center justify-center gap-1.5">
+                <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>
+                  Start a Project <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+
+              {/* Hierarchical nav sections */}
+              <div className="space-y-2">
+                {navData.map((item) => (
                   <MobileNavSection key={item.label} item={item} onClose={() => setMobileMenuOpen(false)} />
                 ))}
               </div>
+
             </div>
           </div>
         </>
